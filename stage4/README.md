@@ -1,0 +1,162 @@
+# Stage 4 chamber cleaning
+
+`ChamberCleaner.step(obs)` consumes a dictionary from the existing
+`examples.policy_docker.example_policy.decode` and returns one `float32[19]`
+Galbot action. It uses the active Stage 1 example's validated FK/root-frame
+conversion, absolute root-frame raw-wrist target poses in XYZW order, and the
+official negative-to-close gripper convention. The local runtime adapter uses
+the released gRPC observation packing and decoder in-process.
+
+## Stage 3 handoff
+
+Instantiate one cleaner per environment at the Stage 3 → Stage 4 transition.
+The orchestrating policy should first finish packing, park both arms outside the
+cleaning path with empty grippers, and bring the head into view of the sponge
+pickup area by the box. The lid should remain nearly upright. The first stage
+gate by itself only requires a normalized opening of 0.4. This version's
+clearance geometry assumes approximately 1.0 open.
+
+Call `cleaner.step(decoded_obs)` once per accepted 20 ms step. The cleaner
+owns both arm commands and the base until the caller sees `cleaner.done`. A
+new episode needs a new instance. On `RECOVERY` report `cleaner.failure`
+and allow the cleaner's checked retreat or hold. Stage 5 starts only after
+the tool has been returned and retracted, with sufficient confidence that
+Stage 4 actually scored. `completed_passes` records executed passes, not
+official awards. The policy interface carries no official score or contact flags.
+
+The optional `fallback` adapter owns both arms when activated following a
+failed pre-carry acquisition. Its `step(obs)` returns a 19-value action,
+`failed` reports a terminal failure, and `grasp_transform` is initially
+`None` and becomes a measured raw-right-wrist-from-sponge pose once the
+handoff is verified and the left tool is clear. The handoff sequence to
+implement is left acquire, lift and present in front of the body, right
+pregrasp, close, confirm both-arm overlap, release and stow left, then verify
+right retention and measure the relative pose. Use HDF5 rows 1113–1272 as
+seeds. The fallback is disabled by default. The preserved early handoff
+transform is a reference and can be rejected by the planner if it offers
+insufficient pad clearance. No unvalidated two-arm transfer is run automatically.
+
+## Motion and calibration
+
+- The direct approach computes a top-down tabletop localization from head RGB
+  and the existing calibrated head pose, then chooses the yaw of the
+  100 × 50 × 30 mm sponge. The fixed table height, color/shape mask, launch
+  pose, wrist pickup angle and grasp verifier are tuning seeds. The verifier
+  combines the occupied right-wrist image region and driven-joint position.
+- `geometry.json` contains the authored chamber collider bounds, closed lid
+  vertices and pivot, sponge convex-hull vertices and open finger envelopes.
+  `planner.py` adds loaded finger bounds reconstructed at organizer row 1350
+  and bounded approximations for the wrist and knuckles. The contact-centered
+  pose uses the projected support of the oriented sponge hull. Paths are
+  sampled against conservative axis-aligned envelopes in the chamber frame.
+  The intended contact face is exempted only for the sponge on the approach,
+  stroke, or initial retreat. The gripper remains checked against that face.
+- `reference.json` records source row ranges, sampled wrist and sponge poses,
+  and base station poses in the chamber frame. The cleaner moves to its base
+  station with the tool high, pauses base motion during the wipe, and makes an
+  inward retreat before lifting out. It targets 0.84 s of continuous geometric
+  contact proxy while executing a 50–80 mm stroke. The scorer requires real
+  PhysX contact. Sample counts in the source HDF5 are not treated as video
+  frame numbers or evaluator step counts.
+- Dynamic tracking, base swept path, full-arm/self collision, loaded fingertip
+  clearance, camera lighting, observed grasp, real lid clearance, collision
+  cooking and all contact awards require runtime verification. The environment
+  geometry is fixed to the released scene and static lid angle supplied at
+  construction. The Stage 3 caller must establish the matching lid condition.
+  This version halts on a failed route. If a recovery retreat cannot be
+  checked, it holds the current pose and maintains the commanded grip.
+
+## Offline checks and artifacts
+
+From the repository root:
+
+```bash
+python3 -m unittest discover -s stage4/tests -v
+python3 -m stage4.preview
+```
+
+Tests use NumPy and a synthetic kinematic plant. The preview adds Pillow and
+FFmpeg and records the same idealized trace, including all five passes.
+It does not exercise camera inference or run an evaluator.
+
+To regenerate the checked-in data with the project dependencies available:
+
+```bash
+python -m stage4.extract_geometry
+python -m stage4.extract_reference /absolute/path/galbot_success.hdf5 stage4/reference.json
+```
+
+Verify the official tarball hash against `3/source.json` before extracting
+the HDF5. The geometry extractor uses OpenUSD, not Isaac Sim.
+
+## Future isolated runtime run
+
+Run only once the pinned Python 3.12 runtime is accessible to `dev2` and a
+GPU/display slot is available. The fixture uses an in-process environment, so
+it requires no listener and cannot collide with the teammate's gRPC port.
+It keeps its scene changes in memory, never writes the original USD, and
+requires the unchanged scorer to earn the prerequisite four points normally.
+It records RGB only with `--record`.
+
+```bash
+repo=/home/dev2/ECM-NVIDIA-ISSAC
+sim_python="/absolute/path/to/isaac-python312/bin/python"
+stage4_runtime_dir="$(mktemp -d /tmp/ecm-stage4-runtime.XXXXXX)"
+cd "$repo/ECM Setup Procedure"
+ECM27_EVAL_ENDPOINT= PYTHONPATH="$repo:$PWD" XDG_CACHE_HOME="$stage4_runtime_dir/cache" \
+  xvfb-run -a "$sim_python" -m stage4.run_local \
+  --output "$stage4_runtime_dir/run" --seed 1 --record \
+  --enable_cameras --experience isaaclab.python.headless.rendering.kit \
+  --kit_args="--no-window --/renderer/multiGpu/enabled=false"
+```
+
+The first runtime check is whether the lid remains upright at the end of
+bootstrap and the four official prerequisite points are present. Inspect
+`telemetry.jsonl` for sponge position, lid opening, pairwise contact, face
+timers, and points. The runner requires `6/6` in `metrics.json` plus a
+completed set-down trajectory. Repeat with a varied seed after validating the
+first run. The optional recordings are under `episodes/`.
+
+### Shared-runtime smoke and diagnostics
+
+The user's shared Python can be passed as `sim_python` without activating
+or writing to that environment. Include the local Arena vendor directory in
+`PYTHONPATH` before editable package locations. Use
+`PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1` and set Kit's portable root,
+shader cache and log file under the run directory. Keep Xvfb, TMPDIR and all
+XDG paths separate from the teammate's processes.
+
+Use `--smoke-only` for fixture qualification. It writes the evaluator source,
+asset root, 19-value action dimension, timestep, camera shapes, settled part
+reference, packed component position, and prerequisite score to `smoke.json`.
+During a cleaning run, `telemetry.jsonl` also records the sponge rotation,
+right-gripper opening, retention error, wrist tracking error, the local
+robot–chamber/lid/table force guard, and official contact timers. The provisional
+guard stops at 30 N between the robot and a monitored fixture. Sponge–chamber
+contact is tracked separately because it is the intended wiping contact.
+
+## Phase 3 guarded approach
+
+The controller now verifies the left stow and right carry pose before issuing
+a base command. The signed raw-wrist pose seeds are taken from organizer
+HDF5 rows 1350 (left) and 1320 (right). The base backs into a front corridor,
+moves laterally, aligns its heading, and docks. Each candidate segment is
+sampled against authored chamber, hinged lid, and table collider bounds.
+The checked envelope uses the observed Galbot body and arm FK, explicit
+open/loaded gripper bounds, and the predicted held sponge. These bounds are
+conservative approximations of the PhysX shapes. The arm-motion check uses
+a short damped FK prediction and the 30 N local physics guard remains active.
+
+The local runner defaults to `--limit approach`. It terminates after the
+measured wrist reaches and settles at the above-rim entry pose. Use
+`--limit floor` only after a qualifying approach run. That mode stops after
+floor retraction and requires the official floor point. `--limit all` is the
+full cleaning experiment. Read `outcome.json` in addition to process status
+because Kit can return shell status zero on shutdown after a guard stop.
+
+`reconstruct_run.py` joins archived action and telemetry records when an
+earlier run lacks measured base and left wrist state. Its base estimate uses
+the documented command smoothing and fits the measured right-wrist XY near
+collision. The reconstructed left trajectory is a target, not a historical
+measurement. New diagnostic rows include measured base, FK wrist poses, raw
+command targets, and per-link fixture contacts when PhysX exposes them.
