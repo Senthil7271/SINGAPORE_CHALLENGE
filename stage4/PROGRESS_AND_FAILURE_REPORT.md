@@ -127,6 +127,11 @@ Every failure encountered from baseline through the `2/6` milestone, its exact t
   - Head RGB: `.ecm-local/stage4-runtime/phase3-approach-Ea874a/run/episodes/20261210T184126Z_0f7de97020/env_0000/episode_000000/first_person_camera_rgb.mp4`
   - Left wrist RGB: `.ecm-local/stage4-runtime/phase3-approach-Ea874a/run/episodes/20261210T184126Z_0f7de97020/env_0000/episode_000000/left_hand_camera_rgb.mp4`
   - Right wrist RGB: `.ecm-local/stage4-runtime/phase3-approach-Ea874a/run/episodes/20261210T184126Z_0f7de97020/env_0000/episode_000000/right_hand_camera_rgb.mp4`
+- **Checked-in Seed-1 Floor Cleaning Recordings & Metrics (`stage4/media/floor-run-seed1/`, `Stage 4 = 2/6`, `6/13`)**:
+  - Head RGB (`22M`): `stage4/media/floor-run-seed1/first_person_camera_rgb.mp4`
+  - Left wrist RGB (`3.3M`): `stage4/media/floor-run-seed1/left_hand_camera_rgb.mp4`
+  - Right wrist RGB (`4.0M`): `stage4/media/floor-run-seed1/right_hand_camera_rgb.mp4`
+  - Official metrics & outcome: `stage4/media/floor-run-seed1/metrics.json`, `stage4/media/floor-run-seed1/outcome.json`
 - **Offline Kinematic Preview (checked into git)**:
   - `stage4/media/stage4-offline-preview.mp4` and `stage4/media/stage4-offline-preview.png`
 

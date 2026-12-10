@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "limit": "floor",
+  "stop_reason": null,
+  "state": "STOW_LEFT_ARM",
+  "completed_passes": [
+    "floor"
+  ]
+}
