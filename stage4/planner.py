@@ -10,7 +10,7 @@ from .math3d import interpolate, inverse, points, pose, rotation_error
 DIRECTORY = Path(__file__).resolve().parent
 GEOMETRY = json.loads((DIRECTORY / "geometry.json").read_text())
 REFERENCE = json.loads((DIRECTORY / "reference.json").read_text())
-ORDER = ("floor", "x_neg", "x_pos", "y_neg", "y_pos")
+ORDER = ("floor", "x_neg", "y_neg", "x_pos", "y_pos")
 SPONGE = np.array(GEOMETRY["sponge_vertices"])
 LAYOUT_ORIGIN = np.array(GEOMETRY["chamber_origin"])
 # Offline tuning seeds. Table Z is the demonstrated resting center minus half thickness.
@@ -137,16 +137,29 @@ class Geometry:
         axis, sign = spec["axis"], spec["sign"]
         inward = np.eye(3)[axis] * sign
         ref = REFERENCE["faces"][face]["candidates"]
-        station = unpack(ref[1]["base"])
+        if face == "y_neg":
+            station = inverse(pose(LAYOUT_ORIGIN, (0, 0, 0, 1))) @ pose(
+                [-.30, -.92, .032], [0., 0., np.sin(np.radians(170.) / 2), np.cos(np.radians(170.) / 2)])
+        else:
+            station = unpack(ref[1]["base"])
         tangent = np.eye(3)[1 if axis == 0 or face == "floor" else 0]
         orientations = []
-        tilts = (1.2, 1.4, 1.7, 2.0, .70, .35, 0.) if face == "x_neg" else (0., .35, .70)
-        rolls = (np.pi, -3*np.pi/4, 3*np.pi/4, -np.pi/2, np.pi/2, 0., -np.pi/4, np.pi/4) if face == "x_neg" else (
-            -3*np.pi/4, 0., np.pi/2, -np.pi/2, np.pi, 3*np.pi/4, -np.pi/4, np.pi/4)
-        for tilt in tilts:
-            wrist_x = inward + (np.array([0., 0., tilt]) if axis != 2 else np.array([tilt, 0., 0.]))
+        if face == "y_neg":
+            lean_tilts = ((.5, 1.6), (.5, 1.8), (.5, 1.3), (.25, 1.4), (.0, 1.8))
+            rolls = (0., np.pi, -np.pi/2, np.pi/2)
+        elif face == "x_neg":
+            lean_tilts = tuple((0., t) for t in (1.2, 1.4, 1.7, 2.0, .70, .35, 0.))
+            rolls = (np.pi, -3*np.pi/4, 3*np.pi/4, -np.pi/2, np.pi/2, 0., -np.pi/4, np.pi/4)
+        else:
+            lean_tilts = tuple((0., t) for t in (0., .35, .70))
+            rolls = (-3*np.pi/4, 0., np.pi/2, -np.pi/2, np.pi, 3*np.pi/4, -np.pi/4, np.pi/4)
+        for lean, tilt in lean_tilts:
+            wrist_x = inward + lean * tangent + (np.array([0., 0., tilt]) if axis != 2 else np.array([tilt, 0., 0.]))
             wrist_x /= np.linalg.norm(wrist_x)
-            across = tangent - wrist_x * (tangent @ wrist_x)
+            ref_v = np.cross(inward, wrist_x) if abs(lean) > 1e-6 else tangent
+            across = ref_v - wrist_x * (ref_v @ wrist_x)
+            if np.linalg.norm(across) < 1e-6:
+                across = tangent - wrist_x * (tangent @ wrist_x)
             across /= np.linalg.norm(across)
             third = np.cross(wrist_x, across)
             for roll in rolls:
@@ -157,11 +170,11 @@ class Geometry:
         for row in (ref[1], ref[0], ref[2]):
             recorded = unpack(row["sponge"])
             wrist_seed = unpack(row["wrist"]) @ grasp
-            candidates = (*orientations, recorded, wrist_seed) if face == "floor" else (recorded, wrist_seed, *orientations)
+            candidates = (*orientations, recorded, wrist_seed) if face in ("floor", "y_neg") else (recorded, wrist_seed, *orientations)
             if face == "floor":
                 shifts, strokes = (-.04, 0., .04, -.08, .08), (-.05, .05, -.08, .08)
-            elif face == "x_neg":
-                shifts, strokes = (-.04, 0., .04, -.08, .08), (.06, -.06, .08, -.08, .05, -.05)
+            elif face in ("x_neg", "y_neg"):
+                shifts, strokes = (-.08, -.04, 0., .04, .08) if face == "y_neg" else (-.04, 0., .04, -.08, .08), (.06, -.06, .08, -.08, .05, -.05)
             else:
                 shifts, strokes = (0., .04, -.04, .08, -.08), (.08, -.08, .05, -.05)
             for orientation in candidates:
@@ -171,7 +184,7 @@ class Geometry:
                         contact[:3,3] = recorded[:3,3] + tangent*shift
                         rotated = SPONGE @ contact[:3,:3].T
                         support = np.min(rotated[:,axis]*sign)
-                        depth = .004 if face == "x_neg" else .001
+                        depth = .0045 if face == "y_neg" else (.004 if face == "x_neg" else .001)
                         contact[axis,3] = spec["plane"] - support*sign - depth*sign
                         end = contact.copy()
                         end[:3,3] += tangent*stroke
