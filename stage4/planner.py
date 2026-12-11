@@ -140,13 +140,16 @@ class Geometry:
         station = unpack(ref[1]["base"])
         tangent = np.eye(3)[1 if axis == 0 or face == "floor" else 0]
         orientations = []
-        for tilt in (0., .35, .70):
+        tilts = (1.2, 1.4, 1.7, 2.0, .70, .35, 0.) if face == "x_neg" else (0., .35, .70)
+        rolls = (np.pi, -3*np.pi/4, 3*np.pi/4, -np.pi/2, np.pi/2, 0., -np.pi/4, np.pi/4) if face == "x_neg" else (
+            -3*np.pi/4, 0., np.pi/2, -np.pi/2, np.pi, 3*np.pi/4, -np.pi/4, np.pi/4)
+        for tilt in tilts:
             wrist_x = inward + (np.array([0., 0., tilt]) if axis != 2 else np.array([tilt, 0., 0.]))
             wrist_x /= np.linalg.norm(wrist_x)
             across = tangent - wrist_x * (tangent @ wrist_x)
             across /= np.linalg.norm(across)
             third = np.cross(wrist_x, across)
-            for roll in (-3*np.pi/4, 0., np.pi/2, -np.pi/2, np.pi, 3*np.pi/4, -np.pi/4, np.pi/4):
+            for roll in rolls:
                 wrist = np.eye(4)
                 wrist[:3,:3] = np.column_stack((wrist_x, np.cos(roll)*across + np.sin(roll)*third,
                                                -np.sin(roll)*across + np.cos(roll)*third))
@@ -155,8 +158,12 @@ class Geometry:
             recorded = unpack(row["sponge"])
             wrist_seed = unpack(row["wrist"]) @ grasp
             candidates = (*orientations, recorded, wrist_seed) if face == "floor" else (recorded, wrist_seed, *orientations)
-            shifts = (-.04, 0., .04, -.08, .08) if face == "floor" else (0., .04, -.04, .08, -.08)
-            strokes = (-.05, .05, -.08, .08) if face == "floor" else (.08, -.08, .05, -.05)
+            if face == "floor":
+                shifts, strokes = (-.04, 0., .04, -.08, .08), (-.05, .05, -.08, .08)
+            elif face == "x_neg":
+                shifts, strokes = (-.04, 0., .04, -.08, .08), (.06, -.06, .08, -.08, .05, -.05)
+            else:
+                shifts, strokes = (0., .04, -.04, .08, -.08), (.08, -.08, .05, -.05)
             for orientation in candidates:
                 for shift in shifts:
                     for stroke in strokes:
@@ -164,7 +171,8 @@ class Geometry:
                         contact[:3,3] = recorded[:3,3] + tangent*shift
                         rotated = SPONGE @ contact[:3,:3].T
                         support = np.min(rotated[:,axis]*sign)
-                        contact[axis,3] = spec["plane"] - support*sign - .001*sign
+                        depth = .004 if face == "x_neg" else .001
+                        contact[axis,3] = spec["plane"] - support*sign - depth*sign
                         end = contact.copy()
                         end[:3,3] += tangent*stroke
                         pre = contact.copy()

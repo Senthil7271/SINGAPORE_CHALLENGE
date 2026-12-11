@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--max-steps", type=int, default=4500)
     parser.add_argument("--smoke-only", action="store_true")
-    parser.add_argument("--limit", choices=("approach", "floor", "all"), default="approach")
+    parser.add_argument("--limit", choices=("approach", "floor", "x_neg", "all"), default="approach")
     parser.add_argument("--record", action="store_true", help="Record official head and wrist RGB streams")
     parser.add_argument("--seed", type=int, default=1)
     args, kit_args = parser.parse_known_args()
@@ -99,12 +99,18 @@ def main():
                 stop = diagnostics.record(log, index, cleaner, obs, command)
                 approach_ok = args.limit == "approach" and cleaner.above_rim_ready
                 floor_ok = args.limit == "floor" and "floor" in cleaner.completed_passes
-                if stop or approach_ok or floor_ok or cleaner.done or (cleaner.state == State.RECOVERY and cleaner.age >= 150):
+                x_neg_ok = args.limit == "x_neg" and "x_neg" in cleaner.completed_passes
+                if stop or approach_ok or floor_ok or x_neg_ok or cleaner.done or (cleaner.state == State.RECOVERY and cleaner.age >= 150):
                     break
         metrics = task.get_process_score_metrics()
         (output / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str) + "\n")
         reached = {"approach": cleaner.above_rim_ready and metrics["points"]["4a_sponge_picked_up"],
                    "floor": "floor" in cleaner.completed_passes and metrics["points"]["4b_wipe_floor"],
+                   "x_neg": ({"floor", "x_neg"}.issubset(cleaner.completed_passes)
+                             and metrics["points"]["4a_sponge_picked_up"]
+                             and metrics["points"]["4b_wipe_floor"]
+                             and metrics["points"]["4b_wipe_wall_x_neg"]
+                             and cleaner.holding),
                    "all": cleaner.done and metrics["stage_scores"]["4. Wiping of the chamber"] == 6}
         passed = not stop and reached[args.limit]
         result = {"passed": passed, "limit": args.limit, "stop_reason": stop or cleaner.failure,

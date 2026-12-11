@@ -160,3 +160,33 @@ the documented command smoothing and fits the measured right-wrist XY near
 collision. The reconstructed left trajectory is a target, not a historical
 measurement. New diagnostic rows include measured base, FK wrist poses, raw
 command targets, and per-link fixture contacts when PhysX exposes them.
+
+## Phase 4 X-negative wall cleaning
+
+- `planner.py` searches steeper high-wrist tilts `(1.2, 1.4, 1.7, 2.0, .70, .35, 0.)`
+  and inverted roll ordering with a `4 mm` press depth for `x_neg` (`floor`
+  unchanged at `1 mm`) so the right arm avoids `Collider19/22` and maintains
+  positive PhysX contact on `Chamber001_Collider5` even after sponge slip
+  inside the gripper during `WIPE_FLOOR`.
+- `controller.py` adds:
+  - a straight-back un-dock step in `VERIFY_CARRY_CLEARANCE` when `face_index > 0`
+    and post-floor arm creep narrows stationary transit margin below `18 mm`
+    while `>= 2 mm` clear,
+  - tighter zero-velocity hysteresis (`< 14 mm`, `< 0.035 rad`) inside
+    `base_command` around the `22 mm` / `0.060 rad` alignment gate so rotational
+    docking to `x_neg` (`80.48°`) does not chatter at the `0.060 rad` edge, and
+  - exemption of `right_gripper` from the 1-step Jacobian lookahead check during
+    active `WIPE_STATES` contact phases (where `Geometry.safe_carry` already
+    checks `HAND` with a `4 mm` margin against all chamber colliders).
+- `run_local.py` supports `--limit x_neg`, requiring `floor` and `x_neg` passes,
+  `4a_sponge_picked_up`, `4b_wipe_floor`, `4b_wipe_wall_x_neg`, and active
+  sponge retention (`holding`).
+
+Validated seed-1 camera run (`stage4/media/xneg-run-seed1/`):
+
+- Official score: `7/13` total (`Stage 4 = 3/6`, `1a`, `1b`, `2`, `3`, `4a`, `4b_wipe_floor`, `4b_wipe_wall_x_neg`).
+- Completed passes: `["floor", "x_neg"]`, stopped at `STOW_LEFT_ARM` with sponge held above the rim (`right_wrist_z = 1.470 m`).
+- Continuous contact: `floor = 1.14 s`, `wall_x_neg = 0.76 s`.
+- Max robot–fixture collision force: `0.0 N` (`chamber: 0.0`, `lid: 0.0`, `table: 0.0`).
+- Max grasp position error: `12.93 mm`.
+

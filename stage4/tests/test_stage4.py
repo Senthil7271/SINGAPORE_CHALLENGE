@@ -75,7 +75,7 @@ class PlannerTests(unittest.TestCase):
         self.assertIn("Chamber001_Collider23", names)
 
 
-def kinematic_trace(max_steps=6500, approach_only=True):
+def kinematic_trace(max_steps=6500, approach_only=True, stop_after_passes=None):
     """Perfect wrist tracking and simple base integration. No physics or RGB inference."""
     root = pose([.4,-.85,.032], [0,0,np.sqrt(.5),np.sqrt(.5)])
     wrists = [pose([.28,.28,1.10], [0,0,0,1]), pose([.29,-.24,1.1], [0,0,0,1])]
@@ -98,7 +98,8 @@ def kinematic_trace(max_steps=6500, approach_only=True):
         wrist = root @ goal
         sponge = wrist @ cleaner.grasp if cleaner.holding else None
         yield cleaner, wrist, sponge, root
-        if (approach_only and cleaner.above_rim_ready) or cleaner.done or cleaner.state == State.RECOVERY:
+        done_passes = stop_after_passes is not None and set(stop_after_passes).issubset(cleaner.completed_passes)
+        if (approach_only and cleaner.above_rim_ready) or done_passes or cleaner.done or cleaner.state == State.RECOVERY:
             break
 
 
@@ -118,6 +119,25 @@ class ControllerTests(unittest.TestCase):
             State.DOCK_AT_WIPE_STATION, State.VERIFY_ABOVE_RIM_POSE, State.CROSS_RIM,
         ])
         self.assertTrue(cleaner.above_rim_ready)
+
+    def test_x_neg_high_wrist_plan_and_kinematic_flow(self):
+        sponge, wrist = tabletop_grasp([.375,-.547,.765], .24)
+        grasp = inverse(wrist) @ sponge
+        chamber = Geometry(-np.pi/2)
+        plan = chamber.plan("x_neg", grasp)
+        wrist_contact = plan.contact @ inverse(grasp)
+        self.assertGreater(wrist_contact[2, 3], .22)
+        self.assertEqual(len(chamber.entry_bridge(plan.above @ inverse(grasp), plan.precontact @ inverse(grasp), grasp)), 1)
+        self.assertEqual(len(chamber.entry_bridge(plan.retract @ inverse(grasp), plan.above @ inverse(grasp), grasp)), 1)
+        states = []
+        for cleaner, *_ in kinematic_trace(max_steps=8000, approach_only=False, stop_after_passes=("floor", "x_neg")):
+            if not states or states[-1] != cleaner.state:
+                states.append(cleaner.state)
+        self.assertIsNone(cleaner.failure)
+        self.assertTrue(cleaner.holding)
+        self.assertEqual(cleaner.completed_passes, ["floor", "x_neg"])
+        self.assertIn(State.WIPE_FLOOR, states)
+        self.assertIn(State.WIPE_X_NEG, states)
 
     def test_missing_detection_enters_recovery(self):
         identity = np.eye(4)

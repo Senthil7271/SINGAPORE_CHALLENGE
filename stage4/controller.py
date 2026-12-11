@@ -183,10 +183,11 @@ class ChamberCleaner:
         error = inverse(root) @ world_station
         xy = error[:2,3]
         yaw = np.arctan2(error[1,0], error[0,0])
-        if np.linalg.norm(xy) < .022 and abs(yaw) < .060:
+        aligned = bool(np.linalg.norm(xy) < .022 and abs(yaw) < .060)
+        if np.linalg.norm(xy) < .014 and abs(yaw) < .035:
             return np.zeros(3), True
         velocity = xy * min(.85, .115/max(np.linalg.norm(xy), 1e-9))
-        return np.r_[velocity, np.clip(1.2*yaw, -.28, .28)], False
+        return np.r_[velocity, np.clip(1.2*yaw, -.28, .28)], aligned
 
     def step(self, obs):
         head, wrists, rotation, origin = self.frames(obs)
@@ -252,8 +253,9 @@ class ChamberCleaner:
             if (old_state in TRANSIT_STATES or old_state == State.CROSS_RIM
                     or old_state in WIPE_STATES.values()) and self.state != State.RECOVERY:
                 predicted = self.predict_envelope(obs, wrists, (self.left_commanded, inverse(root)@candidate), self.grasp)
-                # Sponge-to-face contact is handled in Geometry.safe_carry.
-                robot_only = [(name, cloud) for name, cloud in predicted if name != "sponge"]
+                # Sponge-to-face contact and HAND 4 mm clearance are checked in Geometry.safe_carry during wipe passes.
+                skip = {"sponge"} | ({"right_gripper"} if old_state in WIPE_STATES.values() and allowed_face is not None else set())
+                robot_only = [(name, cloud) for name, cloud in predicted if name not in skip]
                 hit = self.transit.collision(root, robot_only, margin=.002)
                 if hit:
                     self.fail(f"Predicted arm clearance: {hit}")
@@ -394,7 +396,17 @@ class ChamberCleaner:
             goal = root @ RIGHT_CARRY
             ready = self.at_safe_pose(local[0], self.left_hold) and self.at_safe_pose(local[1], RIGHT_CARRY)
             env = self.envelope(obs, local, self.grasp)
-            if ready and self.hold_for(self.transit.collision(root, env) is None, 12):
+            margin = .018 if self.face_index > 0 else .012
+            clear = self.transit.collision(root, env, margin=margin) is None
+            if ready and not clear and self.face_index > 0:
+                undock = root.copy()
+                undock[1, 3] = min(root[1, 3] - .12, -1.04)
+                if (self.transit.collision(root, env, margin=.002) is None
+                        and self.transit.segment_clear(root, undock, env, margin=.002)
+                        and self.transit.collision(undock, env, margin=.018) is None):
+                    self.stable = 0
+                    return goal, self.base_command(root, undock)[0]
+            if ready and self.hold_for(clear, 12):
                 try:
                     self.plan = self.geometry.plan(ORDER[self.face_index], self.grasp)
                 except ValueError as error:

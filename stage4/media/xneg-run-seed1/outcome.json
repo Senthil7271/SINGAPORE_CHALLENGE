@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "limit": "x_neg",
+  "stop_reason": null,
+  "state": "STOW_LEFT_ARM",
+  "completed_passes": [
+    "floor",
+    "x_neg"
+  ]
+}
