@@ -71,6 +71,14 @@ def hinge_station_y(dock_y, start_angle, angle):
     return dock_y + .55 * travel
 
 
+def metered_grip(position, command):
+    # The binary actuator can advance 0.122 rad in one policy step. A
+    # settled squeeze at this rail exceeded the force guard, so back off
+    # on the first contact stroke and account for the reversal on reclose.
+    threshold = 1.49 if command < 0. else 1.52
+    return 1. if position >= threshold else -1.
+
+
 class LeftSideCloser:
     def __init__(self, observe=None):
         self.observe = observe
@@ -169,17 +177,22 @@ class LeftSideCloser:
                     self.change("grasp")
             elif phase == "grasp":
                 goal, intended, speed = self.capture, RAIL_CONTACT, .001
-                if self.age >= 24 and 1.15 < fingers < 1.67:
+                if 1.55 <= fingers < 1.62:
                     self.latch = inverse(handle_target(angle, 0.)) @ left
                     self.start_angle, self.dock_y = angle, root[1, 3]
+                    self.grip = metered_grip(fingers, self.grip)
                     self.change("pull")
                 elif self.age >= 36:
                     self.grip = 1.
                     return self.hold(wrists, "Left jaw did not retain the lid rail")
             elif phase == "pull":
                 intended, speed = RAIL_CONTACT, .0011
-                if not 1.12 < fingers < 1.68:
+                if not 1.20 < fingers < 1.63:
                     return self.hold(wrists, "Left jaw lost the lid rail during hinge motion")
+                self.grip = metered_grip(fingers, self.grip)
+                if self.age >= 140 and angle > self.start_angle - .012:
+                    self.grip = 1.
+                    return self.hold(wrists, "Metered left grasp did not start lid rotation")
                 retained = handle_target(angle, 0.) @ self.latch
                 if not near(left, retained, .035, .24):
                     return self.hold(wrists, "Left wrist departed from the observed lid rail")

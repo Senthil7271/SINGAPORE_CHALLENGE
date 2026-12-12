@@ -90,4 +90,6 @@ The default tail policy and local runner drive from the live Stage 5 endpoint ar
 
 In the first live handoff diagnostic, the robot reached the original `(-1.43, -0.12) m` dock with zero monitored contact. Left wrist joint 6 reached its limit before the pads could center on the rail. The run retained both Stage 5 points and finished with Stage 6 at 0/1. See `stage6/media/left-dock-diagnostic-seed1/` for the scores and measurements. The candidate dock is now `(-1.365, -0.07) m` with yaw `+3.4°`, with a waypoint that completes the turn before translating inward.
 
+With the closer dock and corrected centering, the left finger made rail contact at 7.65 N. The sustained binary close command raised contact to 37.46 N on the next step and triggered the 30 N guard. The isolated run measured 0 N of unintended wafer contact. The experimental controller now meters the jaw from observed position during capture and hinge following.
+
 Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.

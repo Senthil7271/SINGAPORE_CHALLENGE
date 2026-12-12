@@ -4,8 +4,9 @@ from unittest.mock import patch
 import numpy as np
 
 from integration.motion import arm_clouds, body_clouds, joints_and_links, near, shift, station
-from stage4.math3d import interpolate, inverse, points
+from stage4.math3d import interpolate, inverse, points, pose
 from stage4.transit import LEFT_STOW, RIGHT_CARRY
+from stage5.controller import PART_ENVELOPE
 from stage6.left_side import (
     DOCK, GRASP_REACH, RAIL, RAIL_CONTACT, ROUTE, FlankScene, LeftSideCloser, handle_target, hinge_station_y,
 )
@@ -90,6 +91,26 @@ class LeftSideTests(unittest.TestCase):
                 controller.step(obs)
             self.assertAlmostEqual(controller.trim @ axis, 0.)
             self.assertGreater(controller.trim @ jaw, 0.)
+
+    def test_lid_arc_clears_the_wafer_at_the_live_handoff(self):
+        wafer = pose([-.51447, -.24008, 1.00723], [-.06396, .05377, -.04049, .99568])
+        for angle in np.linspace(np.pi / 2, 0., 101):
+            scene = FlankScene(angle)
+            stationary = tuple(name for name in scene.names if "_Lid" not in name)
+            self.assertIsNone(scene.payload_collision([wafer], PART_ENVELOPE, intended=stationary))
+
+    def test_jaw_backs_off_on_first_contact_stroke(self):
+        controller = LeftSideCloser(observe=lambda *_: np.pi / 2)
+        controller.change("grasp")
+        controller.grip = -1.
+        controller.capture = handle_target(np.pi / 2, GRASP_REACH)
+        base = station(*DOCK)
+        wrists = [inverse(base) @ controller.capture, RIGHT_CARRY]
+        with (patch("stage6.left_side.frames", return_value=(base, wrists, base)),
+              patch.object(controller.motion, "arms") as arms):
+            controller.step({"gripper_pos": [1.58395, 0.]})
+        self.assertEqual(controller.phase, "pull")
+        self.assertEqual(arms.call_args.kwargs["left_grip"], 1.)
 
 
 if __name__ == "__main__":
