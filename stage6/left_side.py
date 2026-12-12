@@ -151,11 +151,12 @@ class LeftSideCloser:
                 error = rail - points(left, [-GRASP_REACH, 0., 0.])
                 # Correct lateral alignment only once the wrist has caught up
                 # to the approach. Integrating axial lag advances into the lid.
-                if near(left, goal, .013, .10):
-                    axis = goal[:3, 0]
+                axis = goal[:3, 0]
+                approach_lag = (left[:3, 3] - goal[:3, 3]) @ axis
+                if abs(approach_lag) < .009 and near(left, goal, .025, .10):
                     trim = self.trim + .035 * error
                     trim -= axis * (trim @ axis)
-                    self.trim = trim * min(1., .012 / max(np.linalg.norm(trim), 1e-8))
+                    self.trim = trim * min(1., .016 / max(np.linalg.norm(trim), 1e-8))
                 centered = (np.linalg.norm(error) < .009 and abs(error @ left[:3, 1]) < .003
                             and near(left, goal, .020, .11))
                 self.stable = self.stable + 1 if centered else 0

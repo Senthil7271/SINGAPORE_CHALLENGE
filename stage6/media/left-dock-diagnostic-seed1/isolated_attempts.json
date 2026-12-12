@@ -48,5 +48,30 @@
     },
     "peak_wafer_unintended_force_n": 0.0,
     "stop_reason": "Left-side lid path blocked by ('left_pad', 'Chamber001_Lid001_Collider9')"
+  },
+  {
+    "run": "p6-left-trim-1",
+    "mode": "stage6",
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "passed": false,
+    "process_score": 12,
+    "stage6_point": false,
+    "terminal_step": 2111,
+    "terminal_phase": "engage",
+    "terminal_lid_open_fraction": 0.9999908208847046,
+    "terminal_left_joint6_rad": -0.521735429763794,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 0.0,
+      "table": 0.0
+    },
+    "peak_wafer_unintended_force_n": 0.0,
+    "stop_reason": "Timed out during left-side lid engage"
   }
 ]

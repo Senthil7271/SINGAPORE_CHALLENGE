@@ -77,7 +77,7 @@ class LeftSideTests(unittest.TestCase):
         controller.change("engage")
         base = station(*DOCK)
         goal = handle_target(np.pi / 2, GRASP_REACH)
-        axis, jaw = goal[:3, :2].T
+        axis, jaw, normal = goal[:3, :3].T
         wrist = shift(goal, *(.024 * axis))
         obs = {"gripper_pos": [0., 0.]}
         with patch.object(controller.motion, "arms"):
@@ -85,7 +85,7 @@ class LeftSideTests(unittest.TestCase):
                 controller.step(obs)
             np.testing.assert_array_equal(controller.trim, np.zeros(3))
 
-            wrist = shift(goal, *(.009 * axis - .007 * jaw))
+            wrist = shift(goal, *(.005 * axis - .010 * jaw + .008 * normal))
             with patch("stage6.left_side.frames", return_value=(base, [inverse(base) @ wrist, RIGHT_CARRY], base)):
                 controller.step(obs)
             self.assertAlmostEqual(controller.trim @ axis, 0.)
