@@ -1,0 +1,33 @@
+{
+  "run": "p6-closed-advance-2",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "diagnostic_state": true,
+  "passed": false,
+  "stage6_point": false,
+  "process_score": 12,
+  "stop_reason": "Left jaw lost the lid rail during hinge motion",
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 29.970699310302734,
+    "table": 0.0
+  },
+  "peak_wafer_unintended_force_n": 0.0,
+  "peak_wafer_displacement_m": 1.9406438478333568e-06,
+  "terminal_lid_open_fraction": 0.9982455372810364,
+  "terminal_tick": 1590,
+  "terminal_phase": "pull",
+  "pull_steps": 5,
+  "largest_measured_wrist_advance_during_grasp_and_pull_m": 0.00037410120429376414,
+  "largest_lid_rotation_during_pull_rad": 0.0027414560317993164,
+  "largest_measured_wrist_advance_m": 0.0,
+  "pull_jaw_position_range_rad": [
+    1.5838905572891235,
+    1.701445460319519
+  ]
+}

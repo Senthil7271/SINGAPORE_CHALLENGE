@@ -1,0 +1,33 @@
+{
+  "run": "p6-closed-advance-1",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "diagnostic_state": true,
+  "passed": false,
+  "stage6_point": false,
+  "process_score": 12,
+  "stop_reason": "Robot fixture contact guard: [0.0, 30.190444946289062, 0.0]",
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 30.190444946289062,
+    "table": 0.0
+  },
+  "peak_wafer_unintended_force_n": 0.0,
+  "peak_wafer_displacement_m": 1.9406438478333568e-06,
+  "terminal_lid_open_fraction": 0.9999908208847046,
+  "terminal_tick": 1587,
+  "terminal_phase": "pull",
+  "pull_steps": 2,
+  "largest_measured_wrist_advance_during_grasp_and_pull_m": 0.0,
+  "largest_lid_rotation_during_pull_rad": 0.0,
+  "largest_measured_wrist_advance_m": 0.0,
+  "pull_jaw_position_range_rad": [
+    1.583937168121338,
+    1.6570770740509033
+  ]
+}

@@ -99,18 +99,30 @@ class LeftSideTests(unittest.TestCase):
             stationary = tuple(name for name in scene.names if "_Lid" not in name)
             self.assertIsNone(scene.payload_collision([wafer], PART_ENVELOPE, intended=stationary))
 
-    def test_jaw_backs_off_on_first_contact_stroke(self):
+    def test_jaw_stays_closed_as_arm_advances_along_hinge(self):
         controller = LeftSideCloser(observe=lambda *_: np.pi / 2)
         controller.change("grasp")
         controller.grip = -1.
+        controller.advance_steps = 0
         controller.capture = handle_target(np.pi / 2, GRASP_REACH)
         base = station(*DOCK)
         wrists = [inverse(base) @ controller.capture, RIGHT_CARRY]
         with (patch("stage6.left_side.frames", return_value=(base, wrists, base)),
-              patch.object(controller.motion, "arms") as arms):
-            controller.step({"gripper_pos": [1.58395, 0.]})
-        self.assertEqual(controller.phase, "pull")
-        self.assertEqual(arms.call_args.kwargs["left_grip"], 1.)
+              patch.object(FlankScene, "collision", return_value=None),
+              patch.object(controller.motion, "arms", return_value=np.zeros(19)) as arms):
+            controller.motion.commanded = wrists
+            controller.step({"gripper_pos": [.86, 0.]})
+            self.assertEqual(controller.phase, "grasp")
+            self.assertLess((base @ arms.call_args.args[3][0])[1, 3], controller.capture[1, 3])
+            controller.step({"gripper_pos": [1.46196, 0.]})
+            self.assertEqual(controller.phase, "pull")
+            self.assertEqual(arms.call_args.kwargs["left_grip"], -1.)
+            first = base @ arms.call_args.args[3][0]
+            controller.advance_steps = 24
+            controller.step({**self.obs, "gripper_pos": [1.61, 0.]})
+            advanced = base @ arms.call_args.args[3][0]
+        self.assertEqual(arms.call_args.kwargs["left_grip"], -1.)
+        self.assertLess(advanced[1, 3], first[1, 3] - .004)
 
 
 if __name__ == "__main__":

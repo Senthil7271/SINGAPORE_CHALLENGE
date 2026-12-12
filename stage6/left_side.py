@@ -71,12 +71,11 @@ def hinge_station_y(dock_y, start_angle, angle):
     return dock_y + .55 * travel
 
 
-def metered_grip(position, command):
-    # The binary actuator can advance 0.122 rad in one policy step. A
-    # settled squeeze at this rail exceeded the force guard, so back off
-    # on the first contact stroke and account for the reversal on reclose.
-    threshold = 1.49 if command < 0. else 1.52
-    return 1. if position >= threshold else -1.
+def closing_target(angle, latch, steps):
+    # Advance along the hinge arc so the arm loads the grasp in the closing
+    # direction. Bound the lead relative to the measured lid angle.
+    lead = min(.016, .006 + .00045 * steps)
+    return handle_target(max(0., angle - lead), 0.) @ latch
 
 
 class LeftSideCloser:
@@ -172,32 +171,34 @@ class LeftSideCloser:
                 speed = .0015
                 if self.stable >= 6:
                     self.capture = goal.copy()
+                    self.advance_steps = 0
                     self.grip = -1.
                     intended = RAIL_CONTACT
                     self.change("grasp")
             elif phase == "grasp":
                 goal, intended, speed = self.capture, RAIL_CONTACT, .001
-                if 1.55 <= fingers < 1.62:
-                    self.latch = inverse(handle_target(angle, 0.)) @ left
-                    self.start_angle, self.dock_y = angle, root[1, 3]
-                    self.grip = metered_grip(fingers, self.grip)
-                    self.change("pull")
-                elif self.age >= 36:
+                if .85 <= fingers < 1.62:
+                    if self.advance_steps == 0:
+                        self.latch = inverse(handle_target(angle, 0.)) @ left
+                        self.start_angle, self.dock_y = angle, root[1, 3]
+                    self.advance_steps += 1
+                    goal, speed = closing_target(angle, self.latch, self.advance_steps), .0015
+                    if fingers >= 1.45:
+                        self.change("pull")
+                if self.phase == "grasp" and self.age >= 36:
                     self.grip = 1.
                     return self.hold(wrists, "Left jaw did not retain the lid rail")
             elif phase == "pull":
-                intended, speed = RAIL_CONTACT, .0011
-                if not 1.20 < fingers < 1.63:
+                intended, speed = RAIL_CONTACT, .0015
+                if not 1.20 < fingers < 1.68:
                     return self.hold(wrists, "Left jaw lost the lid rail during hinge motion")
-                self.grip = metered_grip(fingers, self.grip)
                 if self.age >= 140 and angle > self.start_angle - .012:
-                    self.grip = 1.
-                    return self.hold(wrists, "Metered left grasp did not start lid rotation")
+                    return self.hold(wrists, "Left grasp did not start lid rotation")
                 retained = handle_target(angle, 0.) @ self.latch
                 if not near(left, retained, .035, .24):
                     return self.hold(wrists, "Left wrist departed from the observed lid rail")
-                next_angle = max(0., angle - .010)
-                goal = handle_target(next_angle, 0.) @ self.latch
+                self.advance_steps += 1
+                goal = closing_target(angle, self.latch, self.advance_steps)
                 lateral = np.clip(2.4 * (hinge_station_y(self.dock_y, self.start_angle, angle)
                                         - root[1, 3]), -.075, .075)
                 base_velocity = (*((root[:3, :3].T @ [0., lateral, 0.])[:2]), 0.)
