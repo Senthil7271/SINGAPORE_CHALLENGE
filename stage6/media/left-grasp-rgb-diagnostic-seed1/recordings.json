@@ -1,0 +1,20 @@
+{
+  "first_person_camera_rgb.mp4": {
+    "codec_name": "h264",
+    "width": 640,
+    "height": 480,
+    "duration": "32.200000"
+  },
+  "left_hand_camera_rgb.mp4": {
+    "codec_name": "h264",
+    "width": 224,
+    "height": 224,
+    "duration": "32.200000"
+  },
+  "right_hand_camera_rgb.mp4": {
+    "codec_name": "h264",
+    "width": 224,
+    "height": 224,
+    "duration": "32.200000"
+  }
+}

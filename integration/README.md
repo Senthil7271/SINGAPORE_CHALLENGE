@@ -92,4 +92,8 @@ In the first live handoff diagnostic, the robot reached the original `(-1.43, -0
 
 With the closer dock and corrected centering, the left finger made rail contact at 7.65 N. The sustained binary close command raised contact to 37.46 N on the next step and triggered the 30 N guard. The isolated run measured 0 N of unintended wafer contact. The experimental controller now meters the jaw from observed position during capture and hinge following.
 
+The recorded RGB run used the released observations and a fixture-seated wafer. It reached the left dock, approached the rail, and attempted the initial pull. The lid angle stayed constant and the left finger reached 31.54 N, which tripped the unchanged guard. Unintended wafer contact remained at 0 N. The local evaluator returned 12/13 with Stage 6 at 0/1. The three recordings, score, outcome and physical summary are in `stage6/media/left-grasp-rgb-diagnostic-seed1/`.
+
+These Stage 6 runs started from a nearly 90° fixture-seeded lid. The validated Stage 1 seed-1 run reached 62.69° in `9/README.md`. A continuous run with a physically opened lid remains unverified.
+
 Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.

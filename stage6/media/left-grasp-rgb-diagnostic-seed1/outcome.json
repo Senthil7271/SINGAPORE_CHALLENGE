@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "mode": "stage6",
+  "diagnostic_state": false,
+  "render_every_policy_steps": 8,
+  "lid_controller": "left_flank",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "stop_reason": "Robot fixture contact guard: [0.0, 31.538238525390625, 0.0]",
+  "last_stage": 6,
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 31.538238525390625,
+    "table": 0.0
+  },
+  "peak_grasp_retention_error_m": 0.0,
+  "peak_wafer_support_force_n": 10.59054183959961,
+  "peak_wafer_unintended_force_n": 0.0
+}
