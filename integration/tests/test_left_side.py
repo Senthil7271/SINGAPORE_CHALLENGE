@@ -1,11 +1,14 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from integration.motion import arm_clouds, body_clouds, joints_and_links, near, shift, station
 from stage4.math3d import interpolate, inverse, points
 from stage4.transit import LEFT_STOW, RIGHT_CARRY
-from stage6.left_side import DOCK, GRASP_REACH, RAIL, RAIL_CONTACT, ROUTE, FlankScene, handle_target, hinge_station_y
+from stage6.left_side import (
+    DOCK, GRASP_REACH, RAIL, RAIL_CONTACT, ROUTE, FlankScene, LeftSideCloser, handle_target, hinge_station_y,
+)
 from stage6.vision import lid_transform
 
 
@@ -68,6 +71,25 @@ class LeftSideTests(unittest.TestCase):
                 links = self.solve(0, goal)
                 self.assertTrue(near(links[-1], goal, .017, .14))
                 self.assertIsNone(scene.collision(base, arm_clouds(0, links, 1.)))
+
+    def test_engage_trim_does_not_compensate_for_axial_approach_lag(self):
+        controller = LeftSideCloser(observe=lambda *_: np.pi / 2)
+        controller.change("engage")
+        base = station(*DOCK)
+        goal = handle_target(np.pi / 2, GRASP_REACH)
+        axis, jaw = goal[:3, :2].T
+        wrist = shift(goal, *(.024 * axis))
+        obs = {"gripper_pos": [0., 0.]}
+        with patch.object(controller.motion, "arms"):
+            with patch("stage6.left_side.frames", return_value=(base, [inverse(base) @ wrist, RIGHT_CARRY], base)):
+                controller.step(obs)
+            np.testing.assert_array_equal(controller.trim, np.zeros(3))
+
+            wrist = shift(goal, *(.009 * axis - .007 * jaw))
+            with patch("stage6.left_side.frames", return_value=(base, [inverse(base) @ wrist, RIGHT_CARRY], base)):
+                controller.step(obs)
+            self.assertAlmostEqual(controller.trim @ axis, 0.)
+            self.assertGreater(controller.trim @ jaw, 0.)
 
 
 if __name__ == "__main__":
