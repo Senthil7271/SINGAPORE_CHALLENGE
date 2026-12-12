@@ -1,0 +1,33 @@
+{
+  "run": "p6-panel-63-follow",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fixture_seeded_robot_dock": true,
+  "diagnostic_state": true,
+  "completion": "Robot fixture contact guard: [0.0, 40.154239654541016, 0.0]",
+  "process_score_last_physical_step": 12,
+  "initial_opening_degrees": 62.257898284718244,
+  "minimum_opening_degrees": 56.66634001502521,
+  "peak_observed_lid_rate_rad_s": 0.016680359840393066,
+  "peak_fixture_contact_n": {
+    "chamber": 0.0,
+    "lid": 40.154239654541016,
+    "table": 0.0
+  },
+  "peak_wafer_unintended_contact_n": 0.0,
+  "minimum_left_joint_limit_margin_rad": 0.03351527700826118,
+  "peak_closing_normal_force_n": 40.154241244608684,
+  "peak_estimated_closing_torque_nm": 20.972164149108227,
+  "peak_push_wrist_tracking_error_m": 0.014771712480981542,
+  "push_wrist_path_m": 0.10925187212009048,
+  "push_wrist_net_displacement_m": 0.1008792670580328,
+  "contact_links": [
+    "left_gripper_r_finger_link"
+  ],
+  "final_phase": "push"
+}

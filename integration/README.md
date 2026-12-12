@@ -96,8 +96,20 @@ The recorded RGB run used the released observations and a fixture-seated wafer. 
 
 These Stage 6 runs started from a nearly 90° fixture-seeded lid. The validated Stage 1 seed-1 run reached 62.69° in `9/README.md`. A continuous run with a physically opened lid remains unverified.
 
-The current controller keeps the left jaw closed during the pull. It starts advancing the wrist as the jaw approaches its measured contact position and ramps the lead along the hinge arc, with the arc referenced to the observed lid angle. The release phase starts after the lid reaches the closing threshold.
+The earlier rail-grasp controller kept the left jaw closed during the pull. It started advancing the wrist as the jaw approached its measured contact position and ramped the lead along the observed hinge arc.
 
 In the isolated continuous-grasp diagnostic, starting the advance earlier rotated the lid by 0.16° before the rail slipped out of the closed claw. Peak lid contact was 29.97 N. A 4 mm deeper grasp triggered the unchanged guard, so the controller retains the original grasp depth. Both attempts measured 0 N of unintended wafer contact and scored 0/1 for Stage 6. The measurements are in `stage6/media/closed-grasp-diagnostic-seed1/`.
+
+## Left panel push
+
+The default Stage 6 controller now keeps the left claw open and follows the outer panel with one finger. The route and dock are shared with the left-flank controller. The target follows the observed hinge angle from the initial open position to horizontal, with a bounded normal position lead near contact. The right arm stays in its travel pose.
+
+The preceding deeper rail-grasp trial had already ended at the contact guard. It recorded a 176.32 N peak lid contact, 0.024° of lid rotation and zero unintended wafer contact. No further rail-grasp trial was run for the panel change.
+
+The supplied clip shows the left fingers contacting the panel below the upper handle. The cached organizer episode shows a different right-arm push and provides a reference for the fixed open-claw command. The corresponding action log for the supplied clip was unavailable. See `stage6/media/panel-push-diagnostic-seed1/demo_reference.json` for the reviewed intervals and cached trajectory measurements.
+
+For isolated headless contact trials, use `--mode stage6 --diagnostic-state --left-fixture /path/to/telemetry.jsonl` with telemetry from a previously reached left dock. Add `--fixture-lid-open 0.69655556` to initialize the lid near 62.69°. These runs seed the prerequisites and dock. The normal combined command runs the live Stage 5 handoff and approach without the dock fixture.
+
+In the upright diagnostic, the panel remained at 90° through a 29.44 N peak, corresponding to an estimated 15.29 N·m closing moment. Moving the contact higher produced an estimated 16 N·m and the lid remained upright. In the partial-opening diagnostic, the fixture settled at 62.26°. The clearance-controlled push reached 54.88° before the 30 N guard stopped the run. All of these trials measured zero unintended wafer contact. Stage 6 remains uncredited.
 
 Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.

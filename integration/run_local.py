@@ -36,14 +36,17 @@ def main():
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--rear-fixture", type=Path, help="Reuse a previously reached rear dock for isolated lid contact diagnostics")
+    parser.add_argument("--left-fixture", type=Path, help="Reuse a previously reached left dock for isolated panel contact diagnostics")
     parser.add_argument("--fixture-lid-open", type=float, default=1., help="Initial normalized lid angle for isolated Stage 6")
     parser.add_argument("--max-steps", type=int, default=18000)
     args, kit = parser.parse_known_args()
     cv2.setNumThreads(1)
-    if args.fixture_lid_open != 1. and (args.mode != "stage6" or not .94 <= args.fixture_lid_open < 1.):
-        parser.error("--fixture-lid-open requires isolated Stage 6 and an opening in [.94, 1]")
+    if args.fixture_lid_open != 1. and (args.mode != "stage6" or not .4 <= args.fixture_lid_open < 1.):
+        parser.error("--fixture-lid-open requires isolated Stage 6 and an opening in [.4, 1]")
     if args.rear_fixture and (args.mode != "stage6" or not (args.handle_lid or args.legacy_panel)):
         parser.error("--rear-fixture requires an isolated rear-controller diagnostic")
+    if args.left_fixture and (args.mode != "stage6" or not args.diagnostic_state or args.handle_lid or args.legacy_panel or args.rear_fixture):
+        parser.error("--left-fixture requires isolated left-panel diagnostics")
     if args.render_every < 1:
         parser.error("--render-every must be at least one policy step")
     if args.record and args.diagnostic_state:
@@ -67,7 +70,7 @@ def main():
     app = recorder = None
     outcome = {"passed": False, "mode": args.mode, "diagnostic_state": args.diagnostic_state,
                "render_every_policy_steps": args.render_every,
-               "lid_controller": "rear_handle" if args.handle_lid else "rear_panel" if args.legacy_panel else "left_flank"}
+               "lid_controller": "rear_handle" if args.handle_lid else "rear_panel" if args.legacy_panel else "left_panel"}
     try:
         app = env_server.make_env(load_eval_config(path), env_server.app_launcher_args)
         env = app.unwrapped
@@ -126,19 +129,27 @@ def main():
             fixture_part()
             outcome["fixture_seeded_stages"].append(5)
 
-        if args.rear_fixture:
+        if args.rear_fixture or args.left_fixture:
             from robofinals.utils.isaac_data_compat import isaaclab_asset_quat_buffers_xyzw
             from stage6.controller import DOCK
 
-            with args.rear_fixture.open() as trace:
+            with (args.rear_fixture or args.left_fixture).open() as trace:
                 dock = next((row for row in map(json.loads, trace) if row.get("phase") == "observe"), None)
             if dock is None or dock["stage"] != 6 or max(dock["forces_n"]) >= 2.:
-                raise ValueError("Rear fixture requires a previously reached, contact-free Stage 6 dock")
+                raise ValueError("Contact fixture requires a previously reached, contact-free Stage 6 dock")
             robot = env.scene["robot"]
             root = as_torch(robot.data.root_pose_w).clone()
-            center = torch.as_tensor([DOCK[0], DOCK[1], dock["base_xyz"][2]], device=env.device, dtype=root.dtype)
-            root[0, :3] = center + env.scene.env_origins[0]
-            orientation = Rotation.from_euler("z", DOCK[2]).as_quat()
+            if args.left_fixture:
+                from stage6.left_side import DOCK as LEFT_DOCK
+
+                if np.linalg.norm(np.asarray(dock["base_xyz"][:2]) - LEFT_DOCK[:2]) > .055:
+                    raise ValueError("Left fixture was not measured at the validated dock")
+                center_xyz = dock["base_xyz"]
+                orientation = np.asarray(dock["base_xyz_xyzw"][3:])
+            else:
+                center_xyz = [DOCK[0], DOCK[1], dock["base_xyz"][2]]
+                orientation = Rotation.from_euler("z", DOCK[2]).as_quat()
+            root[0, :3] = torch.as_tensor(center_xyz, device=env.device, dtype=root.dtype) + env.scene.env_origins[0]
             if not isaaclab_asset_quat_buffers_xyzw():
                 orientation = orientation[[3, 0, 1, 2]]
             root[0, 3:] = torch.as_tensor(orientation, device=env.device, dtype=root.dtype)
@@ -224,12 +235,12 @@ def main():
                     from stage6.controller import LidCloser
                     from stage6.handle import HandleLidCloser
 
-                    from stage6.left_side import LeftSideCloser
+                    from stage6.left_push import LeftPushCloser
 
-                    closer_type = HandleLidCloser if args.handle_lid else LidCloser if args.legacy_panel else LeftSideCloser
+                    closer_type = HandleLidCloser if args.handle_lid else LidCloser if args.legacy_panel else LeftPushCloser
                     closer = (closer_type(observe=lambda *_: float(task._lid_state(env)[1][0]))
                               if args.diagnostic_state else closer_type())
-                    if args.rear_fixture:
+                    if args.rear_fixture or args.left_fixture:
                         closer.change("observe")
                 controller = installer if stage == 5 else closer
                 position_before = part_position().copy()

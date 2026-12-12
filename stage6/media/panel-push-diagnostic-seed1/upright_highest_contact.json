@@ -1,0 +1,33 @@
+{
+  "run": "p6-panel-high2",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fixture_seeded_robot_dock": true,
+  "diagnostic_state": true,
+  "completion": "Lid did not progress under the bounded panel push",
+  "process_score_last_physical_step": 12,
+  "initial_opening_degrees": 89.99917605158859,
+  "minimum_opening_degrees": 89.99917605158859,
+  "peak_observed_lid_rate_rad_s": 0.0,
+  "peak_fixture_contact_n": {
+    "chamber": 0.0,
+    "lid": 26.665983200073242,
+    "table": 0.0
+  },
+  "peak_wafer_unintended_contact_n": 0.0,
+  "minimum_left_joint_limit_margin_rad": 0.03529113779469917,
+  "peak_closing_normal_force_n": 26.665983202847293,
+  "peak_estimated_closing_torque_nm": 15.985096249701924,
+  "peak_push_wrist_tracking_error_m": 0.018391917271344312,
+  "push_wrist_path_m": 0.07976318711295226,
+  "push_wrist_net_displacement_m": 0.07011577622037701,
+  "contact_links": [
+    "left_gripper_r_finger_link"
+  ],
+  "final_phase": "push"
+}

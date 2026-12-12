@@ -10,6 +10,7 @@ from stage5.controller import PART_ENVELOPE
 from stage6.left_side import (
     DOCK, GRASP_REACH, RAIL, RAIL_CONTACT, ROUTE, FlankScene, LeftSideCloser, handle_target, hinge_station_y,
 )
+from stage6.left_push import LEADING_TIP, PANEL_CONTACT, PANEL_POINT, panel_pose
 from stage6.vision import lid_transform
 
 
@@ -98,6 +99,33 @@ class LeftSideTests(unittest.TestCase):
             scene = FlankScene(angle)
             stationary = tuple(name for name in scene.names if "_Lid" not in name)
             self.assertIsNone(scene.payload_collision([wafer], PART_ENVELOPE, intended=stationary))
+
+    def test_open_pad_follows_outer_panel_through_full_arc(self):
+        angle = np.pi / 2
+        base = station(*DOCK)
+        start = LEFT_STOW
+        for clearance in (.07, .002):
+            target = inverse(base) @ panel_pose(angle, clearance)
+            for fraction in np.linspace(0, 1, 21):
+                goal = interpolate(start, target, fraction)
+                links = self.solve(0, goal)
+                self.assertTrue(near(links[-1], goal, .016, .14))
+                allowed = PANEL_CONTACT if clearance < .01 else ()
+                self.assertIsNone(FlankScene(angle).collision(base, arm_clouds(0, links, 1.), intended=allowed))
+            start = target
+        initial = lid_transform(angle, PANEL_POINT)
+        self.assertGreater(np.linalg.norm(panel_pose(angle, 0.)[:3, 3] - panel_pose(0., 0.)[:3, 3]), .30)
+        for angle in np.linspace(np.pi / 2, 0., 33):
+            contact = lid_transform(angle, PANEL_POINT)
+            target = panel_pose(angle, 0.)
+            np.testing.assert_allclose(points(target, LEADING_TIP), contact)
+            base = station(DOCK[0], DOCK[1] + .55 * (contact[1] - initial[1]), DOCK[2])
+            goal = inverse(base) @ target
+            links = self.solve(0, goal)
+            self.assertTrue(near(links[-1], goal, .018, .14))
+            envelope = [*body_clouds(self.obs), *arm_clouds(0, links, 1.),
+                        *arm_clouds(1, joints_and_links(self.obs, 1)[1], 1.)]
+            self.assertIsNone(FlankScene(angle).collision(base, envelope, intended=PANEL_CONTACT))
 
     def test_jaw_stays_closed_as_arm_advances_along_hinge(self):
         controller = LeftSideCloser(observe=lambda *_: np.pi / 2)

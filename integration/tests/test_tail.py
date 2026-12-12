@@ -180,7 +180,7 @@ class TransitionTests(unittest.TestCase):
         close = SimpleNamespace(done=False, failure=None, step=lambda _: "close")
         with (patch("integration.policy.ChamberCleaner", return_value=prior),
               patch("integration.policy.WaferInstaller", return_value=install),
-              patch("integration.policy.LeftSideCloser", return_value=close)):
+              patch("integration.policy.LeftPushCloser", return_value=close)):
             policy = ChamberServiceTail()
         self.assertEqual(policy.step({}), "clean")
         prior.done, prior.state = True, State.COMPLETE

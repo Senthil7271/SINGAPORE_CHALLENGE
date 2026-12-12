@@ -1,0 +1,25 @@
+{
+  "passed": false,
+  "mode": "stage6",
+  "diagnostic_state": true,
+  "render_every_policy_steps": 1,
+  "lid_controller": "left_panel",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fixture_seeded_robot_dock": true,
+  "stop_reason": "Lid did not progress under the bounded panel push",
+  "last_stage": 6,
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 29.436037063598633,
+    "table": 0.0
+  },
+  "peak_grasp_retention_error_m": 0.0,
+  "peak_wafer_support_force_n": 10.607023239135742,
+  "peak_wafer_unintended_force_n": 0.0
+}

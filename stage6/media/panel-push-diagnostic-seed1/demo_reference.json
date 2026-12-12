@@ -1,0 +1,34 @@
+{
+  "supplied_clip": {
+    "file": "06-egocentric.mp4",
+    "frames": 452,
+    "fps": 30,
+    "duration_s": 15.066667,
+    "visible_contact": "Left fingertips press the outer surface below the upper handle. The right wrist remains near the front rim, with no confirmed bracing contact.",
+    "phase_intervals_s": {
+      "base_approach": [0, 5.4],
+      "left_extension": [5.4, 7],
+      "initial_contact": [7, 9],
+      "continuous_rotation": [9, 11],
+      "final_lowering": [11, 12.2],
+      "withdrawal": [12.2, 15.066667]
+    }
+  },
+  "cached_episode": {
+    "episode": "ChamberServiceTask_1793077412860260",
+    "storage": "Organizer LeRobot Parquet and RGB conversion",
+    "frames": 3957,
+    "fps": 30,
+    "verified_same_recording": false,
+    "right_panel_push_rows_inclusive": [3830, 3890],
+    "both_gripper_commands_in_those_rows": [1.0],
+    "left_root_frame_wrist_path_m": 0.08121,
+    "right_root_frame_wrist_path_m": 0.43810,
+    "left_root_frame_rotation_rad": 0.30232,
+    "right_root_frame_rotation_rad": 0.78404,
+    "left_arm_joint_range_rad": [0.110, 0.009, 0.291, 0.045, 0.088, 0.025, 0.030],
+    "right_arm_joint_range_rad": [0.312, 0.458, 0.176, 0.334, 0.594, 0.605, 0.395],
+    "world_base_pose_and_lid_angle": "Unavailable in the cached robot joint-state table",
+    "left_wrist_video_closing_window": "Unavailable in the locally cached stream"
+  }
+}

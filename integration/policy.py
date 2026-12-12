@@ -2,14 +2,14 @@
 
 from stage4.controller import ChamberCleaner, State
 from stage5.controller import WaferInstaller
-from stage6.left_side import LeftSideCloser
+from stage6.left_push import LeftPushCloser
 
 
 class ChamberServiceTail:
     """Use after Stage 3, or attach at a verified Stage 4 handoff."""
 
     def __init__(self, *, cleaning_complete=False):
-        self.controllers = {4: ChamberCleaner(), 5: WaferInstaller(), 6: LeftSideCloser()}
+        self.controllers = {4: ChamberCleaner(), 5: WaferInstaller(), 6: LeftPushCloser()}
         self.stage = 5 if cleaning_complete else 4
 
     @property
