@@ -1,0 +1,46 @@
+{
+  "process_score": 12,
+  "process_score_per_env": [
+    12
+  ],
+  "max_score": 13,
+  "points": {
+    "1a_lid_lifted_1cm": true,
+    "1b_lid_stable_open": true,
+    "2_part_lifted_1cm": true,
+    "3_part_in_box_stable": true,
+    "4a_sponge_picked_up": true,
+    "4b_wipe_wall_x_neg": true,
+    "4b_wipe_wall_x_pos": true,
+    "4b_wipe_wall_y_neg": true,
+    "4b_wipe_wall_y_pos": true,
+    "4b_wipe_floor": true,
+    "5a_new_part_lifted_1cm": true,
+    "5b_new_part_placed_stable": true,
+    "6_lid_closed_stable": false
+  },
+  "stage_scores": {
+    "1. Lift off chamber top": 2,
+    "2. Extract large part": 1,
+    "3. Pack part into box": 1,
+    "4. Wiping of the chamber": 6,
+    "5. Unbox & place replacement": 2,
+    "6. Close up chamber": 0
+  },
+  "wipe_faces_completed_per_env": [
+    5
+  ],
+  "completed_stages": [
+    "1. Lift off chamber top",
+    "2. Extract large part",
+    "3. Pack part into box",
+    "4. Wiping of the chamber",
+    "5. Unbox & place replacement"
+  ],
+  "success": false,
+  "episode_steps": 3372,
+  "episode_sim_time_s": 67.44,
+  "reported_episode": "in_progress",
+  "finished_episode_count": 0,
+  "finished_episodes": []
+}

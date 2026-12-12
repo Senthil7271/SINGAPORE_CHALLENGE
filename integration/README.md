@@ -112,4 +112,6 @@ For isolated headless contact trials, use `--mode stage6 --diagnostic-state --le
 
 In the upright diagnostic, the panel remained at 90° through a 29.44 N peak, corresponding to an estimated 15.29 N·m closing moment. Moving the contact higher produced an estimated 16 N·m and the lid remained upright. In the partial-opening diagnostic, the fixture settled at 62.26°. The clearance-controlled push reached 54.88° before the 30 N guard stopped the run. All of these trials measured zero unintended wafer contact. Stage 6 remains uncredited.
 
+In the live combined diagnostic, the robot earned both Stage 5 points, drove to the left dock and began the panel push. The fully upright lid stayed stationary and the unchanged guard stopped the run at 30.50 N. The final score was 12/13 with Stages 1–4 fixture-seeded and zero unintended wafer contact throughout. The evaluator metrics, outcome and compressed telemetry are in `integration/media/stage5-to-stage6-panel-diagnostic-seed1/`.
+
 Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.
