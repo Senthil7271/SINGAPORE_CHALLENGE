@@ -1,0 +1,23 @@
+{
+  "run": "p45-continuous-rgb",
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3
+  ],
+  "diagnostic_state": false,
+  "result": "Interrupted after the camera-enabled simulator stopped returning from a step",
+  "stage4_score": 6,
+  "last_observed_stage5_lift": true,
+  "last_observed_stage5_placement": false,
+  "last_observed_process_score": 11,
+  "stage5_first_tick": 11598,
+  "last_tick": 12902,
+  "last_stage5_phase": "lower",
+  "peak_wafer_unintended_force_n": 0.0,
+  "camera_recordings": {
+    "count": 3,
+    "codec": "h264",
+    "duration_s": 258.08
+  }
+}

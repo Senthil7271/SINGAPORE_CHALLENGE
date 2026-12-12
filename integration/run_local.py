@@ -32,6 +32,8 @@ def main():
                         help="stage45 runs cleaning and wafer installation in one episode")
     parser.add_argument("--diagnostic-state", action="store_true")
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--render-on-demand", action="store_true",
+                        help="Refresh cameras during visual observations in an unrecorded stage45 run")
     parser.add_argument("--handle-lid", action="store_true", help="Use the rear lid-handle diagnostic controller")
     parser.add_argument("--legacy-panel", action="store_true", help="Use the rear panel diagnostic controller")
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
@@ -53,6 +55,8 @@ def main():
         parser.error("--render-every must be at least one policy step")
     if args.record and args.diagnostic_state:
         parser.error("--record requires the camera policy")
+    if args.render_on_demand and (args.mode != "stage45" or args.record or args.diagnostic_state):
+        parser.error("--render-on-demand requires the camera policy in an unrecorded stage45 run")
     output = args.output.resolve()
     output.mkdir(parents=True)
     config = json.loads((Path(__file__).resolve().parents[1] / "stage4/fixture_config.json").read_text())
@@ -71,6 +75,7 @@ def main():
 
     app = recorder = None
     outcome = {"passed": False, "mode": args.mode, "diagnostic_state": args.diagnostic_state,
+               "render_on_demand": args.render_on_demand,
                "render_every_policy_steps": args.render_every,
                "lid_controller": "rear_handle" if args.handle_lid else "rear_panel" if args.legacy_panel else "left_panel"}
     try:
@@ -220,6 +225,9 @@ def main():
             for index in range(args.max_steps):
                 if stage == 4:
                     command = cleaner.step(obs)
+                    if args.render_on_demand:
+                        needs_camera = cleaner.state in (State.LOCALIZE_SPONGE, State.VERIFY_GRASP)
+                        env.cfg.sim.render_interval = env.cfg.decimation if needs_camera else sys.maxsize
                     tick(command)
                     stop = diagnostics.record(log, index, cleaner, obs, command)
                     if stop or cleaner.state == State.RECOVERY:
@@ -248,6 +256,9 @@ def main():
                 position_before = part_position().copy()
                 commanded_phase = controller.phase
                 command = controller.step(obs)
+                if args.render_on_demand:
+                    needs_camera = installer.phase in ("localize", "lift", "verify")
+                    env.cfg.sim.render_interval = env.cfg.decimation if needs_camera else sys.maxsize
                 terminated, truncated = tick(command)
                 metrics = task.get_process_score_metrics()
                 lid, angle = task._lid_state(env)
