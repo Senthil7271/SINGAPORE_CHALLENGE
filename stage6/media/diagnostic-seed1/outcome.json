@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "mode": "stage6",
+  "diagnostic_state": true,
+  "render_every_policy_steps": 1,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fixture_seeded_robot_dock": true,
+  "fixture_seeded_lid_opening": 0.9649990797042847,
+  "stop_reason": "Robot fixture contact guard: [0.0, 36.49454879760742, 0.0]",
+  "last_stage": 6,
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 36.49454879760742,
+    "table": 0.0
+  },
+  "peak_grasp_retention_error_m": 0.0
+}

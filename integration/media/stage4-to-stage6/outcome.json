@@ -1,0 +1,38 @@
+{
+  "complete": false,
+  "stage4_checkpoint": "50ceca9",
+  "stage5": {
+    "score": 2,
+    "maximum": 2,
+    "camera_run": "p5rgb2",
+    "prerequisite_fixture_stages": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "local_evaluator_total": 12,
+    "handoff_completed_in_camera_run": false,
+    "revised_handoff_verified_on_recorded_frames": true,
+    "evidence": "stage5/media/rgb-seed1"
+  },
+  "stage6": {
+    "score": 0,
+    "maximum": 1,
+    "last_run": "p6i",
+    "prerequisite_fixture_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "blocked_by": "The lid contact exceeded the existing 30 N guard before reaching closure.",
+    "last_peak_lid_contact_n": 36.49454879760742,
+    "evidence": "stage6/media/diagnostic-seed1"
+  },
+  "combined_physx_validation_completed": false,
+  "stage4_to_stage6_physx_validation_completed": false,
+  "autonomous_local_evaluator_13_of_13": false,
+  "competition_server_score_verified": false
+}

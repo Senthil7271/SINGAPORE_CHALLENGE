@@ -1,0 +1,322 @@
+[
+  {
+    "run_id": "p6a",
+    "design": "Autonomous rear drive and single-arm approach",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": false,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9999908208847046,
+    "final_lid_angle_rad": 1.570781946182251,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 0.0,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": null,
+    "final_wafer_xyz": [
+      -0.5223551988601685,
+      -0.24906906485557556,
+      0.9906640648841858
+    ],
+    "stop_reason": "Timed out during lid approach"
+  },
+  {
+    "run_id": "p6c",
+    "design": "Single right arm, rear fixture, 226 mm hinge radius",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9999908208847046,
+    "final_lid_angle_rad": 1.570781946182251,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 69.0367660522461,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": null,
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.24906949698925018,
+      0.9906639456748962
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 69.0367660522461, 0.0]"
+  },
+  {
+    "run_id": "p6d",
+    "design": "Reduced single-arm contact speed, 300 mm hinge radius",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9999908208847046,
+    "final_lid_angle_rad": 1.570781946182251,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 35.756675720214844,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": null,
+    "final_wafer_xyz": [
+      -0.522356390953064,
+      -0.2490694671869278,
+      0.9906640648841858
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 35.756675720214844, 0.0]"
+  },
+  {
+    "run_id": "p6e",
+    "design": "Single arm, 500 mm hinge radius",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9999908208847046,
+    "final_lid_angle_rad": 1.570781946182251,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 39.28254318237305,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": null,
+    "final_wafer_xyz": [
+      -0.5223565101623535,
+      -0.24906949698925018,
+      0.9906640648841858
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 39.28254318237305, 0.0]"
+  },
+  {
+    "run_id": "p6f",
+    "design": "Measured-wrist displacement limit at single-arm contact",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9998884201049805,
+    "final_lid_angle_rad": 1.570621132850647,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 76.35090637207031,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0050925640389323235,
+          76.35090637207031,
+          0.004263594746589661
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -6.101651251810836e-06,
+          20.096933364868164,
+          0.0017839749343693256
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.249069482088089,
+      0.9906639456748962
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 76.35090637207031, 0.0]"
+  },
+  {
+    "run_id": "p6g",
+    "design": "Two-arm approach at 500 mm hinge radius",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9999908208847046,
+    "final_lid_angle_rad": 1.570781946182251,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 0.0,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": {},
+    "final_wafer_xyz": [
+      -0.5223564505577087,
+      -0.2490694671869278,
+      0.9906640648841858
+    ],
+    "stop_reason": "Timed out during lid approach"
+  },
+  {
+    "run_id": "p6h",
+    "design": "Extended two-arm alignment at fully open lid",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9999908208847046,
+    "final_normalized_lid_opening": 0.9996300339698792,
+    "final_lid_angle_rad": 1.5702152252197266,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 140.87176513671875,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.001081063412129879,
+          140.8717498779297,
+          0.059770215302705765
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "final_wafer_xyz": [
+      -0.5223564505577087,
+      -0.2490694671869278,
+      0.9906639456748962
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 140.87176513671875, 0.0]"
+  },
+  {
+    "run_id": "p6i",
+    "design": "Two-arm push starting at stable 96.5 percent opening",
+    "passed": false,
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "fixture_seeded_robot_dock": true,
+    "initial_normalized_lid_opening": 0.9649990797042847,
+    "final_normalized_lid_opening": 0.964629590511322,
+    "final_lid_angle_rad": 1.5152366161346436,
+    "final_stage6_score": 0,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 36.49454879760742,
+      "table": 0.0
+    },
+    "last_robot_contact_vectors_world_n": {
+      "/World/envs/env_0/Robot/left_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -2.0392918997913512e-07,
+          36.43824005126953,
+          2.026501178741455
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -1.2231930668349378e-05,
+          34.87681198120117,
+          1.9396696090698242
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "final_wafer_xyz": [
+      -0.5223128199577332,
+      -0.24906323850154877,
+      0.9906640648841858
+    ],
+    "stop_reason": "Robot fixture contact guard: [0.0, 36.49454879760742, 0.0]"
+  }
+]

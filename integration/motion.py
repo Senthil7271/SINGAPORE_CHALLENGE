@@ -86,7 +86,8 @@ def arm_clouds(side, links, grip):
                 for key in [f"{name}_arm_link{i}"]
                 for cloud in LINK_CORNERS.get(key, ()))
     if side == 0:
-        yield from (("left_hand", points(links[-1], cloud)) for cloud in LEFT_OPEN)
+        yield from (("left_pad", points(links[-1], cloud)) for cloud in LEFT_OPEN[:2])
+        yield "left_hand", points(links[-1], LEFT_OPEN[-1])
     else:
         yield from (("right_hand", points(links[-1], cloud)) for cloud in RIGHT_WRIST)
         pads = RIGHT_PADS_OPEN if grip > 0 else RIGHT_PADS_CLOSED
@@ -188,7 +189,8 @@ class GuardedMotion:
         self.commanded = commands
         return action(*commands, right_grip=grip)
 
-    def drive(self, obs, base, wrists, goal, grip, scene, carried=None, waypoints=()):
+    def drive(self, obs, base, wrists, goal, grip, scene, carried=None, waypoints=(),
+              speed_limit=.20, heading_tolerance=.035):
         envelope = [*arm_clouds(0, joints_and_links(obs, 0)[1], 1.),
                     *arm_clouds(1, joints_and_links(obs, 1)[1], grip),
                     *body_clouds(obs)]
@@ -213,11 +215,11 @@ class GuardedMotion:
         xy = relative[:2, 3]
         yaw = np.arctan2(relative[1, 0], relative[0, 0])
         distance = np.linalg.norm(xy)
-        if distance < .017 and abs(yaw) < .035:
+        if distance < .017 and abs(yaw) < heading_tolerance:
             self.route = self.route[1:]
             done = not self.route
             return action(*self.commanded, right_grip=grip), done
-        velocity = xy * min(2., .20 / max(distance, 1e-8))
+        velocity = xy * min(2., speed_limit / max(distance, 1e-8))
         ahead = interpolate(base, dest, min(1., .045 / max(distance, .045)))
         self.blocked = scene.collision(ahead, envelope)
         if self.blocked:
