@@ -28,7 +28,8 @@ def save(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("stage5", "stage6", "combined", "transition"), default="combined")
+    parser.add_argument("--mode", choices=("stage45", "stage5", "stage6", "combined", "transition"), default="combined",
+                        help="stage45 runs cleaning and wafer installation in one episode")
     parser.add_argument("--diagnostic-state", action="store_true")
     parser.add_argument("--record", action="store_true")
     parser.add_argument("--handle-lid", action="store_true", help="Use the rear lid-handle diagnostic controller")
@@ -40,6 +41,7 @@ def main():
     parser.add_argument("--fixture-lid-open", type=float, default=1., help="Initial normalized lid angle for isolated Stage 6")
     parser.add_argument("--max-steps", type=int, default=18000)
     args, kit = parser.parse_known_args()
+    run_cleaning = args.mode in ("stage45", "transition")
     cv2.setNumThreads(1)
     if args.fixture_lid_open != 1. and (args.mode != "stage6" or not .4 <= args.fixture_lid_open < 1.):
         parser.error("--fixture-lid-open requires isolated Stage 6 and an opening in [.4, 1]")
@@ -105,7 +107,7 @@ def main():
 
         seed_prerequisites(env, task, tick)
         outcome["fixture_seeded_stages"] = [1, 2, 3]
-        if args.mode != "transition":
+        if not run_cleaning:
             # Isolated fixture only. Every Stage 5/6 measurement still goes
             # through the released evaluator and its ordinary stability timers.
             task._point_flags[0, 4:10] = True
@@ -182,7 +184,7 @@ def main():
 
         diagnostics = Telemetry(env, task)
         wafer_contacts = WaferContacts(env)
-        stage = 4 if args.mode == "transition" else (6 if args.mode == "stage6" else 5)
+        stage = 4 if run_cleaning else (6 if args.mode == "stage6" else 5)
         cleaner = None
         if stage == 4 and args.diagnostic_state:
             from stage4.planner import TABLE_SPONGE_Z
@@ -330,7 +332,7 @@ def main():
                         stop = "Wafer controller finished without both evaluator points"
                         break
                     outcome["stage5_handoff"] = metrics
-                    if args.mode == "stage5":
+                    if args.mode in ("stage45", "stage5"):
                         outcome["passed"] = True
                         break
                     stage = 6

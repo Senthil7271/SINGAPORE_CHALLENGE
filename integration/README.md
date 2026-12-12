@@ -48,6 +48,8 @@ xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' \
 
 Use a new output directory per run. Use `--mode stage5` or `--mode stage6` for isolated runs, and `--mode transition` to execute the unchanged Stage 4 controller before Stages 5 and 6. Every local mode arranges the first three prerequisites with the existing Stage 4 fixture. Isolated modes initialize the Stage 4 scoring prerequisites explicitly. Stage 6 isolation also places the replacement in the chamber through the fixture. The outcome records this provenance. `--diagnostic-state` allows headless tests with simulator pose access and is incompatible with recording.
 
+Use `--mode stage45` in the same command to run Stages 4 and 5 in one episode. The cleaner must finish and earn all ten points through Stage 4 before the wafer installer takes over. The run ends once the installer verifies the placement and the evaluator has awarded both Stage 5 points. This mode leaves Stage 6 outside the run.
+
 Add `--render-every 2` for a 25 Hz local rendering cadence with the original 50 Hz policy and physics scoring. Isolated Stage 6 diagnostics can reuse a previously reached rear robot dock with `--rear-fixture /path/to/telemetry.jsonl`. That fixture is recorded in the outcome.
 
 Each run writes `metrics.json`, `outcome.json`, and `telemetry.jsonl`. Camera-enabled recording runs additionally save head, left wrist and right wrist H.264 video streams under `episodes/`.
