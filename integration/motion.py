@@ -86,7 +86,8 @@ def arm_clouds(side, links, grip):
                 for key in [f"{name}_arm_link{i}"]
                 for cloud in LINK_CORNERS.get(key, ()))
     if side == 0:
-        yield from (("left_pad", points(links[-1], cloud)) for cloud in LEFT_OPEN[:2])
+        pads = LEFT_OPEN[:2] if grip > 0 else RIGHT_PADS_CLOSED
+        yield from (("left_pad", points(links[-1], cloud)) for cloud in pads)
         yield "left_hand", points(links[-1], LEFT_OPEN[-1])
     else:
         yield from (("right_hand", points(links[-1], cloud)) for cloud in RIGHT_WRIST)
@@ -156,9 +157,15 @@ class Scene(Transit):
                 ).all(1) & lid_contacts
             for index in np.flatnonzero(overlap):
                 name = self.names[index]
-                if (link, name) not in intended:
-                    return link, name
+                if (link, name) in intended:
+                    continue
+                if lid_contacts.any() and index in self.lid_indices and not self.lid_overlap(name, pivot_points, margin):
+                    continue
+                return link, name
         return None
+
+    def lid_overlap(self, name, cloud, margin):
+        return True
 
     def payload_collision(self, world_poses, vertices, intended=(), margin=.012):
         """Check the carried wafer independently of the arm link envelopes."""
@@ -190,19 +197,19 @@ class GuardedMotion:
     def reset_route(self):
         self.route = None
 
-    def stop(self, wrists, grip):
+    def stop(self, wrists, grip, left_grip=1.):
         self.commanded = [w.copy() for w in wrists]
-        return action(*wrists, right_grip=grip)
+        return action(*wrists, left_grip=left_grip, right_grip=grip)
 
     def arms(self, obs, base, wrists, targets, grip, scene, intended=(), speed=.0035,
-             payload=None, payload_intended=()):
+             payload=None, payload_intended=(), left_grip=1.):
         if self.commanded is None:
             self.commanded = wrists
         commands = [rate_limit(rate_limit(w, old, .032, .15), goal, speed, .022)
                     for w, old, goal in zip(wrists, self.commanded, targets)]
         arm_links = [joints_and_links(obs, i, goal)[1] for i, goal in enumerate(commands)]
         left, right = (list(arm_clouds(i, links, gripper))
-                       for i, (links, gripper) in enumerate(zip(arm_links, (1., grip))))
+                       for i, (links, gripper) in enumerate(zip(arm_links, (left_grip, grip))))
         self.blocked = opposing_arm_overlap(left, right) or scene.collision(
             base, [*left, *right], intended=intended)
         if not self.blocked and payload is not None:
@@ -213,9 +220,9 @@ class GuardedMotion:
                 sweep.extend(base @ interpolate(wrists[1], endpoint, t) @ grasp for t in (.5, 1.))
             self.blocked = scene.payload_collision(sweep, vertices, intended=payload_intended)
         if self.blocked:
-            return self.stop(wrists, grip)
+            return self.stop(wrists, grip, left_grip)
         self.commanded = commands
-        return action(*commands, right_grip=grip)
+        return action(*commands, left_grip=left_grip, right_grip=grip)
 
     def drive(self, obs, base, wrists, goal, grip, scene, carried=None, waypoints=(),
               speed_limit=.20, heading_tolerance=.035):

@@ -1,0 +1,34 @@
+{
+  "variant": "initial left-side dock",
+  "stages_physically_executed": [
+    5,
+    6
+  ],
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "diagnostic_state": true,
+  "requested_dock_xy_yaw": [
+    -1.43,
+    -0.12,
+    0.06
+  ],
+  "observed_dock_xy_yaw": [
+    -1.4454435235002634,
+    -0.12232305093334375,
+    0.06640293689835511
+  ],
+  "stage6_first_step": 1938,
+  "dock_reached_step": 2643,
+  "terminal_step": 3475,
+  "terminal_lid_open_fraction": 0.9999908208847046,
+  "peak_stage6_robot_fixture_force_n": 0.0,
+  "peak_stage6_wafer_unintended_force_n": 0.0,
+  "peak_wafer_displacement_from_handoff_m": 3.0190153421723358e-05,
+  "terminal_left_joint6_rad": -0.8226652145385742,
+  "terminal_rail_center_error_m": 0.034833222907439634,
+  "terminal_failure": "Timed out during left-side lid engage"
+}

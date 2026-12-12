@@ -18,12 +18,12 @@ def lid_transform(angle, closed):
     return np.stack(np.broadcast_arrays(x, cosine * y + sine * z, -sine * y + cosine * z), axis=-1) + PIVOT
 
 
-def lid_angle(obs, camera, previous=None):
+def lid_angle(obs, camera, previous=None, *, window=(.46, .11)):
     if HEAD not in obs:
         return None
     d = edge_distance(obs[HEAD])
     low, high = (0., np.pi / 2) if previous is None else (
-        max(0., previous - .46), min(np.pi / 2, previous + .11))
+        max(0., previous - window[0]), min(np.pi / 2, previous + window[1]))
     angles = np.linspace(low, high, 57)
     x = np.linspace(-WIDTH + .035, WIDTH - .035, 31)
     y = -np.linspace(.10, LENGTH - .027, 32)

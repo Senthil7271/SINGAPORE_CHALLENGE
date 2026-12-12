@@ -31,7 +31,8 @@ def main():
     parser.add_argument("--mode", choices=("stage5", "stage6", "combined", "transition"), default="combined")
     parser.add_argument("--diagnostic-state", action="store_true")
     parser.add_argument("--record", action="store_true")
-    parser.add_argument("--handle-lid", action="store_true", help="Use the lid-handle grasp controller")
+    parser.add_argument("--handle-lid", action="store_true", help="Use the rear lid-handle diagnostic controller")
+    parser.add_argument("--legacy-panel", action="store_true", help="Use the rear panel diagnostic controller")
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--rear-fixture", type=Path, help="Reuse a previously reached rear dock for isolated lid contact diagnostics")
@@ -41,8 +42,8 @@ def main():
     cv2.setNumThreads(1)
     if args.fixture_lid_open != 1. and (args.mode != "stage6" or not .94 <= args.fixture_lid_open < 1.):
         parser.error("--fixture-lid-open requires isolated Stage 6 and an opening in [.94, 1]")
-    if args.rear_fixture and args.mode != "stage6":
-        parser.error("--rear-fixture requires isolated Stage 6 mode")
+    if args.rear_fixture and (args.mode != "stage6" or not (args.handle_lid or args.legacy_panel)):
+        parser.error("--rear-fixture requires an isolated rear-controller diagnostic")
     if args.render_every < 1:
         parser.error("--render-every must be at least one policy step")
     if args.record and args.diagnostic_state:
@@ -66,7 +67,7 @@ def main():
     app = recorder = None
     outcome = {"passed": False, "mode": args.mode, "diagnostic_state": args.diagnostic_state,
                "render_every_policy_steps": args.render_every,
-               "lid_controller": "handle" if args.handle_lid else "panel"}
+               "lid_controller": "rear_handle" if args.handle_lid else "rear_panel" if args.legacy_panel else "left_flank"}
     try:
         app = env_server.make_env(load_eval_config(path), env_server.app_launcher_args)
         env = app.unwrapped
@@ -223,7 +224,9 @@ def main():
                     from stage6.controller import LidCloser
                     from stage6.handle import HandleLidCloser
 
-                    closer_type = HandleLidCloser if args.handle_lid else LidCloser
+                    from stage6.left_side import LeftSideCloser
+
+                    closer_type = HandleLidCloser if args.handle_lid else LidCloser if args.legacy_panel else LeftSideCloser
                     closer = (closer_type(observe=lambda *_: float(task._lid_state(env)[1][0]))
                               if args.diagnostic_state else closer_type())
                     if args.rear_fixture:
@@ -281,7 +284,12 @@ def main():
                     "part_displacement_m": float(np.linalg.norm(part - position_before)),
                     "base_xyz": current_root[:3, 3].tolist(),
                     "wrist_xyz_xyzw": [*wrist[:3, 3], *quaternion(wrist)],
-                    "gripper": float(obs["gripper_pos"][1]), "forces_n": forces.tolist(),
+                    "gripper": float(obs["gripper_pos"][1]),
+                    "left_gripper": float(obs["gripper_pos"][0]),
+                    "base_xyz_xyzw": [*current_root[:3, 3], *quaternion(current_root)],
+                    "left_wrist_xyz_xyzw": [*(current_root @ current_wrists[0])[:3, 3],
+                                           *quaternion(current_root @ current_wrists[0])],
+                    "forces_n": forces.tolist(),
                     "contact_links_n": contact_links, "contact_vectors_world_n": contact_vectors,
                     "wrists_root_xyz": [w[:3, 3].tolist() for w in current_wrists],
                     "targets_root_xyz": [command[:3].tolist(), command[7:10].tolist()],
@@ -315,6 +323,8 @@ def main():
                         outcome["passed"] = True
                         break
                     stage = 6
+                    previous_physical = row
+                    continue
                 if stage == 6 and (controller.done or terminated):
                     terminal = previous_physical if terminated else row
                     seated = terminal is not None and np.linalg.norm(np.asarray(terminal["part_xyz"]) - SEAT) <= .050

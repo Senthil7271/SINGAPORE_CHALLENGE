@@ -4,7 +4,7 @@
 
 ## Demonstration reference
 
-The supplied `05-egocentric.mp4` shows the right hand picking up the replacement from its shallow tray, lifting it by its transverse handle and carrying it into the chamber. `06-egocentric.mp4` shows a left-side approach and lid closure. The cached organizer recording for `ChamberServiceTask_1793077412860260` shows an alternative right-hand approach from the rear-left corner, which supplies the closure contact and routing references. The implemented approach continues around to face the rear panel squarely to keep the finger sweep clear. The cached LeRobot Parquet and its RGB streams preserve the original HDF5 joint observations and action rows according to the organizer's conversion report. They were reviewed in place.
+The supplied `05-egocentric.mp4` shows the right hand picking up the replacement from its shallow tray, lifting it by its transverse handle and carrying it into the chamber. `06-egocentric.mp4` shows the left wrist closing the lid from the chamber flank, which is the reference for the current closure controller. The table below describes the cached organizer recording for `ChamberServiceTask_1793077412860260`, including its rear-panel contact. The cached LeRobot Parquet and its RGB streams preserve the original HDF5 joint observations and action rows according to the organizer's conversion report. They were reviewed in place.
 
 | Reference | Frames at 30 FPS | Observed technique |
 |---|---:|---|
@@ -80,8 +80,14 @@ The wafer now rises beside its tray before translating over the chamber rim. The
 
 The local runner reports wafer–chamber and wafer–lid contacts directly from PhysX. It logs contact at the seat separately from unintended wafer contact. These readings belong to the local validation runner. The competition policy uses the RGB and proprioception fields to drive the robot.
 
-For independent lid experiments, add `--handle-lid` to select the upper-handle grasp. The panel-push controller remains available as the default until the handle method has physical validation.
-
 The seed-1 clearance run completed the RGB handoff and earned both Stage 5 points with 0 N of measured unintended wafer contact and 0 N monitored robot–fixture contact. PhysX reported intended wafer contact on the seat after release. The evidence folder is `stage5/media/wafer-clearance-seed1`.
 
 The upper-handle diagnostics used a seeded rear dock and metered the grip using observed jaw position and the released binary commands. Centering the handle on the flat pads allowed the initial grasp contact below 30 N. Subsequent squeeze contact still exceeded the guard and closure remained uncredited. The latest run and prior handle trials are in `stage6/media/handle-diagnostics-seed1`.
+
+### Left-side Stage 6
+
+The default tail policy and local runner drive from the live Stage 5 endpoint around the front left corner to the negative-X chamber flank. The right arm stays in its travel pose while the left wrist tracks the outer handle. The closer coordinates limited sideways base travel with the hinge arc to keep the left arm within reach. The collision check uses the authored convex lid shapes during the approach, with an explicit contact allowance for the left finger pads against the selected rail.
+
+In the first live handoff diagnostic, the robot reached the original `(-1.43, -0.12) m` dock with zero monitored contact. Left wrist joint 6 reached its limit before the pads could center on the rail. The run retained both Stage 5 points and finished with Stage 6 at 0/1. See `stage6/media/left-dock-diagnostic-seed1/` for the scores and measurements. The candidate dock is now `(-1.365, -0.07) m` with yaw `+3.4°`, with a waypoint that completes the turn before translating inward.
+
+Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.
