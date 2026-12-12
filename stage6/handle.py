@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from integration.motion import Scene, frames, near, shift
-from stage4.math3d import inverse, pose
+from stage4.math3d import inverse, points, pose
 from stage4.transit import LEFT_STOW, RIGHT_CARRY
 
 from .controller import LidCloser
@@ -12,6 +12,9 @@ from .vision import lid_transform
 
 
 HANDLE = np.array([-.236, -.644, .062])
+# The mobile Galbot finger pad ends at about -302 mm in the wrist
+# frame at capture. Place the handle within the flat pad surfaces.
+CAPTURE_REACH = .286
 HANDLE_CONTACT = (("right_pad", "Chamber001_Lid001_Collider22"),)
 PALM_OPEN = (Rotation.from_euler("x", -.42) * Rotation.from_euler("z", np.pi / 2)
              * Rotation.from_euler("x", np.pi / 2))
@@ -63,17 +66,19 @@ class HandleLidCloser(LidCloser):
             if near(right, target, .024, .17):
                 self.change("handle_engage")
         elif phase in ("handle_engage", "handle_grasp"):
-            target = handle_pose(angle, .307)
+            target = handle_pose(angle, CAPTURE_REACH)
             speed = .00135
             if phase == "handle_engage":
                 if near(right, target, .037, .15):
-                    error = target[:3, 3] - right[:3, 3]
-                    self.handle_trim = np.clip(self.handle_trim + .045 * error, -.014, .014)
-                aligned = near(right, target, .007, .10)
+                    pad = points(right, [-CAPTURE_REACH, 0., 0.])
+                    error = lid_transform(angle, HANDLE) - pad
+                    self.handle_trim = np.clip(self.handle_trim + .045 * error, -.024, .024)
+                bar_in_wrist = points(inverse(right), lid_transform(angle, HANDLE))
+                aligned = near(right, target, .007, .10) and abs(bar_in_wrist[1]) < .0025
                 self.stable = self.stable + 1 if aligned else 0
                 target[:3, 3] += self.handle_trim
                 if self.stable >= 8:
-                    self.capture_pose = shift(right, dy=.003, dz=.003)
+                    self.capture_pose = shift(target, *(right[:3, 1] * .004))
                     self.motion.commanded = wrists
                     target = self.capture_pose
                     self.grip = -1.
@@ -82,20 +87,21 @@ class HandleLidCloser(LidCloser):
             else:
                 target = self.capture_pose
                 intended = HANDLE_CONTACT
-                if self.age >= 34:
-                    if 1.10 < grip_pos < 1.68:
-                        self.latch = inverse(handle_pose(angle, .0)) @ right
-                        self.change("handle_pull")
-                    else:
-                        self.grip = 1.
-                        self.fail("Gripper did not capture the lid handle")
+                if grip_pos >= 1.50:
+                    self.latch = inverse(handle_pose(angle, .0)) @ right
+                    self.initial_angle = angle
+                    self.grip = 1. if grip_pos >= 1.54 else -1.
+                    self.change("handle_pull")
         elif phase == "handle_pull":
             intended = HANDLE_CONTACT
-            if not 1.05 < grip_pos < 1.68:
-                self.fail("Lost the lid handle before release")
+            # The released command offers binary jaws. Use their measured
+            # position to back off before sustained squeeze loads build up.
+            self.grip = 1. if grip_pos >= 1.54 else -1.
+            if self.age >= 260 and angle > self.initial_angle - .02:
+                self.grip = 1.
+                self.fail("Handle could not be retained during constrained closure")
                 return self.motion.stop(wrists, self.grip)
-            # Advance gently from the observed lid angle. Rotating the
-            # gripped handle reduces the repeated impacts of an open palm push.
+            # Follow the measured hinge arc and keep a small positional lead.
             lead = min(.016, self.age * .00020)
             target = handle_pose(angle - lead, .0) @ self.latch
             speed = .00055

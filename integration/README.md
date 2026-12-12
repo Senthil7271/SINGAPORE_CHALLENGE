@@ -83,3 +83,5 @@ The local runner reports wafer–chamber and wafer–lid contacts directly from 
 For independent lid experiments, add `--handle-lid` to select the upper-handle grasp. The panel-push controller remains available as the default until the handle method has physical validation.
 
 The seed-1 clearance run completed the RGB handoff and earned both Stage 5 points with 0 N of measured unintended wafer contact and 0 N monitored robot–fixture contact. PhysX reported intended wafer contact on the seat after release. The evidence folder is `stage5/media/wafer-clearance-seed1`.
+
+The upper-handle diagnostics used a seeded rear dock and metered the grip using observed jaw position and the released binary commands. Centering the handle on the flat pads allowed the initial grasp contact below 30 N. Subsequent squeeze contact still exceeded the guard and closure remained uncredited. The latest run and prior handle trials are in `stage6/media/handle-diagnostics-seed1`.

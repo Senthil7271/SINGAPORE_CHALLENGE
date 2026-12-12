@@ -1,0 +1,578 @@
+[
+  {
+    "run": "p6-handle",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Lid path blocked by ('right_pad', 'Chamber001_Lid001_Collider22')",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 0.0,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {},
+    "last_gripper_rad": 0.1204766109585762,
+    "final_wafer_xyz": [
+      -0.5223565101623535,
+      -0.24906949698925018,
+      0.9906640648841858
+    ]
+  },
+  {
+    "run": "p6-handle2",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 30.19097137451172, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 30.19097137451172,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.6353329420089722,
+          18.40916633605957,
+          23.920570373535156
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.459930658340454,
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.24906949698925018,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle3",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Gripper did not capture the lid handle",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 0.0,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {},
+    "last_gripper_rad": 1.5825778245925903,
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.24906949698925018,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle4",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 31.122461318969727, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 31.122461318969727,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.30184170603752136,
+          18.39380645751953,
+          25.103473663330078
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.3356140851974487,
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.24906949698925018,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle5",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 84.74185943603516, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 84.74185943603516,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9998276233673096,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -2.462458269292256e-06,
+          17.101524353027344,
+          4.585664749145508
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.43686389923095703,
+          42.38370132446289,
+          -73.37992858886719
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.6793766021728516,
+    "final_wafer_xyz": [
+      -0.5223565697669983,
+      -0.24906949698925018,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle6",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 37.12922286987305, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 37.12922286987305,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.19141285121440887,
+          32.15415954589844,
+          18.564821243286133
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.5752674341201782,
+    "final_wafer_xyz": [
+      -0.5223565101623535,
+      -0.24906949698925018,
+      0.9906640648841858
+    ]
+  },
+  {
+    "run": "p6-handle-flat",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "lid_controller": "handle",
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 35.751808166503906, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 35.751808166503906,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.10882756859064102,
+          14.190079689025879,
+          32.81496047973633
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.4599250555038452,
+    "final_wafer_xyz": [
+      -0.5223564505577087,
+      -0.2490694671869278,
+      0.9906640648841858
+    ]
+  },
+  {
+    "run": "p6-handle-padcenter",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "lid_controller": "handle",
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 47.6282844543457, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 47.6282844543457,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -1.0696107149124146,
+          15.727840423583984,
+          44.943790435791016
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.15256652235984802,
+          -16.951488494873047,
+          -42.14773941040039
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.6397656202316284,
+    "final_wafer_xyz": [
+      -0.5223564505577087,
+      -0.2490694671869278,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle-pulse",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "lid_controller": "handle",
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 47.6282844543457, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 47.6282844543457,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -1.0696107149124146,
+          15.727840423583984,
+          44.943790435791016
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.15256652235984802,
+          -16.951488494873047,
+          -42.14773941040039
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.6397656202316284,
+    "final_wafer_xyz": [
+      -0.5223564505577087,
+      -0.2490694671869278,
+      0.9906639456748962
+    ]
+  },
+  {
+    "run": "p6-handle-pulse2",
+    "stage6_point": false,
+    "outcome": {
+      "passed": false,
+      "mode": "stage6",
+      "diagnostic_state": true,
+      "render_every_policy_steps": 1,
+      "lid_controller": "handle",
+      "fixture_seeded_stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fixture_seeded_robot_dock": true,
+      "stop_reason": "Robot fixture contact guard: [0.0, 41.689170837402344, 0.0]",
+      "last_stage": 6,
+      "peak_robot_fixture_force_n": {
+        "chamber": 0.0,
+        "lid": 41.689170837402344,
+        "table": 0.0
+      },
+      "peak_grasp_retention_error_m": 0.0,
+      "peak_wafer_support_force_n": 10.607023239135742,
+      "peak_wafer_unintended_force_n": 0.0
+    },
+    "min_normalized_lid_opening": 0.9999908208847046,
+    "last_force_vectors_world_n": {
+      "/World/envs/env_0/Robot/right_gripper_l_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0971236377954483,
+          16.59939193725586,
+          38.2418327331543
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "/World/envs/env_0/Robot/right_gripper_r_finger_link": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -0.0722745954990387,
+          -11.657976150512695,
+          -28.86175537109375
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "last_gripper_rad": 1.632456660270691,
+    "final_wafer_xyz": [
+      -0.522356390953064,
+      -0.2490694671869278,
+      0.9906640648841858
+    ]
+  }
+]

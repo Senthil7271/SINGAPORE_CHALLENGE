@@ -19,7 +19,7 @@
   "stage6": {
     "score": 0,
     "maximum": 1,
-    "last_run": "p6i",
+    "last_run": "p6-handle-pulse2",
     "prerequisite_fixture_stages": [
       1,
       2,
@@ -27,9 +27,9 @@
       4,
       5
     ],
-    "blocked_by": "The lid contact exceeded the existing 30 N guard before reaching closure.",
-    "last_peak_lid_contact_n": 36.49454879760742,
-    "evidence": "stage6/media/diagnostic-seed1"
+    "blocked_by": "The handle grasp exceeded the existing 30 N finger\u2013lid contact guard before closure.",
+    "last_peak_lid_contact_n": 41.689170837402344,
+    "evidence": "stage6/media/handle-diagnostics-seed1"
   },
   "combined_physx_validation_completed": false,
   "stage4_to_stage6_physx_validation_completed": false,

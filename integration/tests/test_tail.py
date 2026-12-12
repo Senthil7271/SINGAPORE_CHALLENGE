@@ -14,7 +14,7 @@ from stage4.transit import LEFT_STOW, RIGHT_CARRY
 from stage5.controller import PART_ENVELOPE, SEAT_SUPPORTS, WaferInstaller
 from stage5.vision import BAR, PICKUP, RIM, SEAT, locate_wafer, project
 from stage6.controller import CONTACT_RADIUS, DOCK, PAD, REAR_ROUTE, contact_pose
-from stage6.handle import HANDLE, handle_pose
+from stage6.handle import CAPTURE_REACH, HANDLE, HandleLidCloser, handle_pose
 from stage6.vision import LID_TOP, LENGTH, PIVOT, WIDTH, lid_angle, lid_transform
 
 
@@ -131,8 +131,8 @@ class GeometryTests(unittest.TestCase):
 
     def test_handle_grasp_tracks_handle_through_hinge_motion(self):
         for angle in np.linspace(np.pi / 2, 1.27, 8):
-            wrist = handle_pose(angle, .310)
-            np.testing.assert_allclose(points(wrist, [-.310, 0., 0.]),
+            wrist = handle_pose(angle, CAPTURE_REACH)
+            np.testing.assert_allclose(points(wrist, [-CAPTURE_REACH, 0., 0.]),
                                        lid_transform(angle, HANDLE), atol=1e-8)
 
     def test_wafer_sweep_rejects_low_corner_crossing(self):
@@ -162,6 +162,18 @@ class GeometryTests(unittest.TestCase):
 
 
 class TransitionTests(unittest.TestCase):
+    def test_handle_backoff_applies_on_capture_transition(self):
+        controller = HandleLidCloser(observe=lambda *_: np.pi / 2)
+        controller.phase = "handle_grasp"
+        controller.capture_pose = handle_pose(np.pi / 2, CAPTURE_REACH)
+        controller.grip = -1.
+        wrist = controller.capture_pose.copy()
+        with (patch("stage6.handle.frames", return_value=(np.eye(4), [LEFT_STOW, wrist], np.eye(4))),
+              patch.object(controller.motion, "arms") as commanded):
+            controller.step({"gripper_pos": [0., 1.58]})
+        self.assertEqual(controller.phase, "handle_pull")
+        self.assertEqual(commanded.call_args.args[4], 1.)
+
     def test_tail_waits_for_verified_controller_completion(self):
         prior = SimpleNamespace(done=False, failure=None, state=State.RETRACT, step=lambda _: "clean")
         install = SimpleNamespace(done=False, failure=None, step=lambda _: "replace")
