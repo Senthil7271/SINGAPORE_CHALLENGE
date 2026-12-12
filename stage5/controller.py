@@ -1,5 +1,7 @@
 """Observation-driven replacement wafer pickup, transfer, and installation."""
 
+from collections import deque
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -30,12 +32,16 @@ class WaferInstaller:
         self.held = False
         self.grasp = None
         self.center = self.pick = self.seat = None
-        self.initial_lift = self.last_visible = None
+        self.initial_lift = None
         self.terminal = None
+        self.pickup_observations = deque(maxlen=7)
+        self.seat_observations = deque(maxlen=56)
 
     def change(self, phase):
         self.phase, self.age, self.stable = phase, 0, 0
         self.motion.reset_route()
+        if phase == "localize":
+            self.pickup_observations.clear()
 
     def count(self, condition, steps):
         self.stable = self.stable + 1 if condition else 0
@@ -45,8 +51,8 @@ class WaferInstaller:
         self.failure = reason
         self.change("hold")
 
-    def fit(self, obs, camera, seed, radius, height=0.):
-        return self.locate(obs.get(HEAD), camera, seed, radius, height)
+    def fit(self, obs, camera, seed, radius, height=0., tray_aligned=False):
+        return self.locate(obs.get(HEAD), camera, seed, radius, height, tray_aligned)
 
     def plan_pick(self, center, yaw):
         # The handle is symmetric about its center. Choose the visible end on
@@ -94,9 +100,14 @@ class WaferInstaller:
                 self.change("localize" if phase == "dock_pickup" else "prepare_seat")
             return self.check(command)
         elif phase == "localize":
-            found = self.fit(obs, camera, PICKUP, .050)
-            if self.count(found is not None, 4):
-                self.center, yaw = found
+            found = self.fit(obs, camera, PICKUP, .025, tray_aligned=True)
+            if found is not None:
+                self.pickup_observations.append(np.r_[found[0], found[1]])
+            else:
+                self.pickup_observations.clear()
+            if len(self.pickup_observations) == self.pickup_observations.maxlen:
+                measured = np.median(self.pickup_observations, axis=0)
+                self.center, yaw = measured[:3], measured[3]
                 self.pick, part = self.plan_pick(self.center, yaw)
                 self.grasp = inverse(self.pick) @ part
                 self.change("pregrasp")
@@ -176,14 +187,16 @@ class WaferInstaller:
             elif phase == "retract" and near(right, goal, .022):
                 self.change("verify")
             elif phase == "verify" and near(right, goal, .025):
-                found = self.fit(obs, camera, SEAT, .045, .008)
-                previous = self.last_visible
-                self.last_visible = found[0] if found is not None else None
-                settled = (previous is not None and self.last_visible is not None
-                           and np.linalg.norm(previous - self.last_visible) <= .006
-                           and np.linalg.norm(SEAT - self.last_visible) <= .043)
-                if self.count(settled, 56):
-                    self.done = True
+                found = self.fit(obs, camera, SEAT + [0., 0., .012], .028, .014)
+                self.seat_observations.append(found[0] if found is not None else None)
+                if len(self.seat_observations) == self.seat_observations.maxlen:
+                    early = [p for p in list(self.seat_observations)[:28] if p is not None]
+                    late = [p for p in list(self.seat_observations)[28:] if p is not None]
+                    if min(len(early), len(late)) >= 23:
+                        before = np.median(early, axis=0)
+                        after = np.median(late, axis=0)
+                        self.done = (np.linalg.norm(before - after) <= .015
+                                     and np.linalg.norm(SEAT - after) <= .043)
         command = self.motion.arms(obs, root, wrists, [LEFT_STOW, target], grip, self.scene, speed=speed)
         return self.check(command)
 

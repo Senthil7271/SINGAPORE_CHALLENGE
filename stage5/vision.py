@@ -38,7 +38,7 @@ def samples(distance, camera, candidates):
     return np.where(valid, distance[y.clip(0, height - 1), x.clip(0, width - 1)], 20.)
 
 
-def locate_wafer(rgb, camera, seed, radius=.060, height=0.):
+def locate_wafer(rgb, camera, seed, radius=.060, height=0., tray_aligned=False):
     """Estimate center and handle yaw, with optional bounded height search."""
     if rgb is None:
         return None
@@ -51,13 +51,19 @@ def locate_wafer(rgb, camera, seed, radius=.060, height=0.):
     rim_score = np.mean(np.minimum(rim, 7.), axis=1)
     # The complete circle is more distinctive than isolated specular edges.
     top = np.argsort(rim_score)[:12]
-    angles = np.linspace(-np.pi / 2, np.pi / 2, 19, endpoint=False)
+    # The tray constrains the reset orientation. Restrict its shallow
+    # handle fit so a glint across the disk cannot be selected as the bar.
+    angles = (np.linspace(-.14, .14, 15) if tray_aligned
+              else np.linspace(-np.pi / 2, np.pi / 2, 19, endpoint=False))
     bar = np.broadcast_to(BAR, (len(angles), *BAR.shape)).copy()
     bar[:, :, 0] *= np.cos(angles)[:, None]
     bar[:, :, 1] = BAR[None, :, 0] * np.sin(angles)[:, None]
     handle = samples(distance, camera, centers[top, None, None, :] + bar[None])
     costs = rim_score[top, None] + .24 * np.minimum(handle, 6.).mean(axis=-1)
-    costs += .15 * np.linalg.norm(mesh[top], axis=1)[:, None] / max(radius, .001)
+    position_weight = .85 if tray_aligned else .15
+    costs += position_weight * np.linalg.norm(mesh[top], axis=1)[:, None] / max(radius, .001)
+    if tray_aligned:
+        costs += .45 * np.abs(angles)[None, :] / .14
     center_id, angle_id = np.unravel_index(costs.argmin(), costs.shape)
     selected = top[center_id]
     if rim_score[selected] > 3.4 or (rim[selected] < 2.5).mean() < .40:

@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "mode": "stage5",
+  "diagnostic_state": false,
+  "render_every_policy_steps": 2,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "stop_reason": "Timed out during verify",
+  "last_stage": 5,
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 0.0,
+    "table": 0.0
+  },
+  "peak_grasp_retention_error_m": 0.013234479289116734
+}

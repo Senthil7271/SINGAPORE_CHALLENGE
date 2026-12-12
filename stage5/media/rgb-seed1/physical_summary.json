@@ -1,0 +1,44 @@
+{
+  "run_id": "p5rgb2",
+  "seed": 1,
+  "stage5_score": 2,
+  "local_evaluator_total": 12,
+  "diagnostic_ground_truth_for_wafer_localization": false,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "controller_handoff_completed_in_recorded_run": false,
+  "recorded_run_stop_reason": "Timed out during final visual verification",
+  "revised_visual_gate_passed_on_recorded_frames": true,
+  "peak_lift_above_settled_tray_m": 0.5320284366607666,
+  "final_placement_error_m": 0.01834562050378082,
+  "final_part_xyz": [
+    -0.5161945223808289,
+    -0.243376687169075,
+    1.006978154182434
+  ],
+  "final_part_quat_xyzw": [
+    -0.06062806770205498,
+    0.05213921517133713,
+    0.005518718622624874,
+    0.9967824816703796
+  ],
+  "placement_stability_s": 14.480141639709473,
+  "peak_retention_error_m": 0.013234479289116734,
+  "peak_monitored_robot_fixture_force_n": 0.0,
+  "final_wrist_root_xyz": [
+    [
+      0.29765765896387275,
+      0.326374478306291,
+      1.3032678896756191
+    ],
+    [
+      0.1701248577936768,
+      -0.37723132945903637,
+      1.531510880201291
+    ]
+  ]
+}
