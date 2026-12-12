@@ -21,7 +21,7 @@ ROUTE = ((-1.48, -1.08, 1.57), (-1.50, -.74, .40), (-1.54, -.33, 0.),
          (-1.54, -.14, .06), (-1.54, DOCK[1], .06))
 RAIL = np.array([-.212, -.64466, .06176])
 RAIL_CONTACT = (("left_pad", "Chamber001_Lid001_Collider22"),)
-GRASP_REACH = .290
+GRASP_REACH = .298
 
 # Approach the rail diagonally from the outer face and below its crown.
 AXIS = np.array([-.45, 1., -.70])
@@ -198,7 +198,7 @@ class LeftSideCloser:
                     return self.hold(wrists, "Left wrist departed from the observed lid rail")
                 next_angle = max(0., angle - .010)
                 goal = handle_target(next_angle, 0.) @ self.latch
-                lateral = np.clip(2.4 * (hinge_station_y(self.dock_y, self.start_angle, next_angle)
+                lateral = np.clip(2.4 * (hinge_station_y(self.dock_y, self.start_angle, angle)
                                         - root[1, 3]), -.075, .075)
                 base_velocity = (*((root[:3, :3].T @ [0., lateral, 0.])[:2]), 0.)
                 if angle < .011:

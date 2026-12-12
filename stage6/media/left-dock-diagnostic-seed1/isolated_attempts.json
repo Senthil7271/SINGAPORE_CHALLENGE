@@ -108,5 +108,35 @@
       "lid_force_n": 37.45934295654297
     },
     "stop_reason": "Robot fixture contact guard: [0.0, 37.45934295654297, 0.0]"
+  },
+  {
+    "run": "p6-left-meter-1",
+    "mode": "stage6",
+    "fixture_seeded_stages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "passed": false,
+    "process_score": 12,
+    "stage6_point": false,
+    "terminal_step": 1605,
+    "terminal_phase": "pull",
+    "terminal_lid_open_fraction": 0.9999908208847046,
+    "terminal_left_joint6_rad": -0.49315693974494934,
+    "peak_robot_fixture_force_n": {
+      "chamber": 0.0,
+      "lid": 25.583818435668945,
+      "table": 0.0
+    },
+    "peak_wafer_unintended_force_n": 0.0,
+    "pull_steps": 13,
+    "pull_jaw_position_range_rad": [
+      1.4180375337600708,
+      1.5698401927947998
+    ],
+    "stop_reason": "Lateral hinge-following path blocked by ('left_pad', 'Chamber001_Lid001_Collider9')"
   }
 ]
