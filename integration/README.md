@@ -81,3 +81,5 @@ The wafer now rises beside its tray before translating over the chamber rim. The
 The local runner reports wafer–chamber and wafer–lid contacts directly from PhysX. It logs contact at the seat separately from unintended wafer contact. These readings belong to the local validation runner. The competition policy uses the RGB and proprioception fields to drive the robot.
 
 For independent lid experiments, add `--handle-lid` to select the upper-handle grasp. The panel-push controller remains available as the default until the handle method has physical validation.
+
+The seed-1 clearance run completed the RGB handoff and earned both Stage 5 points with 0 N of measured unintended wafer contact and 0 N monitored robot–fixture contact. PhysX reported intended wafer contact on the seat after release. The evidence folder is `stage5/media/wafer-clearance-seed1`.

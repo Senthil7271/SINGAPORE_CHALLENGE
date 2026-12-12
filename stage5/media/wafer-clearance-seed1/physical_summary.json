@@ -1,0 +1,104 @@
+{
+  "run": "p5-final-rgb",
+  "seed": 1,
+  "passed": true,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "stage5_points": {
+    "5a_new_part_lifted_1cm": true,
+    "5b_new_part_placed_stable": true
+  },
+  "final_wafer_position_error_m": 0.019620304341619318,
+  "final_wafer_xyz": [
+    -0.5149601101875305,
+    -0.24143698811531067,
+    1.0071550607681274
+  ],
+  "stable_placement_time_s": 7.799993515014648,
+  "peak_wafer_contact_by_phase_n": {
+    "stow": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "dock_pickup": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "localize": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "pregrasp": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "approach": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "grasp": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "lift": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "clear_lift": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "carry": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "dock_chamber": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "prepare_seat": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "cross_rim": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "lower": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "unload": {
+      "seat_support": 0.0,
+      "unintended": 0.0
+    },
+    "release": {
+      "seat_support": 36.09320068359375,
+      "unintended": 0.0
+    },
+    "retract": {
+      "seat_support": 11.640997886657715,
+      "unintended": 0.0
+    },
+    "verify": {
+      "seat_support": 12.408720016479492,
+      "unintended": 0.0
+    }
+  },
+  "final_robot_wrists_root_xyz": [
+    [
+      0.2977396635602111,
+      0.326239502745311,
+      1.3034928604801763
+    ],
+    [
+      0.16981208908246478,
+      -0.37745489559106304,
+      1.5317608964454554
+    ]
+  ]
+}

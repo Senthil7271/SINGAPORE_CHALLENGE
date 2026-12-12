@@ -4,7 +4,7 @@
   "stage5": {
     "score": 2,
     "maximum": 2,
-    "camera_run": "p5rgb2",
+    "camera_run": "p5-final-rgb",
     "prerequisite_fixture_stages": [
       1,
       2,
@@ -12,9 +12,9 @@
       4
     ],
     "local_evaluator_total": 12,
-    "handoff_completed_in_camera_run": false,
-    "revised_handoff_verified_on_recorded_frames": true,
-    "evidence": "stage5/media/rgb-seed1"
+    "handoff_completed_in_camera_run": true,
+    "evidence": "stage5/media/wafer-clearance-seed1",
+    "peak_wafer_unintended_force_n": 0.0
   },
   "stage6": {
     "score": 0,
