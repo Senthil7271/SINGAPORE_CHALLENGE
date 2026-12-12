@@ -104,8 +104,8 @@ class Telemetry:
                "contact_link_paths_n_chamber_lid_table": active_links,
                "above_rim_ready": cleaner.above_rim_ready,
                "held_policy": cleaner.holding, "grasp_position_error_m": grasp_error,
-               "grasp_rgb_pixel_fraction": float(turquoise(
-                   obs["right_hand_camera_rgb"]).mean()),
+               "grasp_rgb_pixel_fraction": (float(turquoise(obs["right_hand_camera_rgb"]).mean())
+                                            if "right_hand_camera_rgb" in obs else 0.0),
                "ik_position_error_m": float(np.linalg.norm(right[:3,3]-target[:3,3])),
                "ik_rotation_error_rad": float(rotation_error(right, target)),
                "robot_fixture_force_n": dict(zip(("chamber", "lid", "table"), force_by_fixture.tolist())),

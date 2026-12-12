@@ -10,7 +10,7 @@ from .math3d import interpolate, inverse, points, pose, rotation_error
 DIRECTORY = Path(__file__).resolve().parent
 GEOMETRY = json.loads((DIRECTORY / "geometry.json").read_text())
 REFERENCE = json.loads((DIRECTORY / "reference.json").read_text())
-ORDER = ("floor", "x_neg", "y_neg", "x_pos", "y_pos")
+ORDER = ("x_pos", "floor", "x_neg", "y_neg", "y_pos")
 SPONGE = np.array(GEOMETRY["sponge_vertices"])
 LAYOUT_ORIGIN = np.array(GEOMETRY["chamber_origin"])
 # Offline tuning seeds. Table Z is the demonstrated resting center minus half thickness.
@@ -140,6 +140,12 @@ class Geometry:
         if face == "y_neg":
             station = inverse(pose(LAYOUT_ORIGIN, (0, 0, 0, 1))) @ pose(
                 [-.30, -.92, .032], [0., 0., np.sin(np.radians(170.) / 2), np.cos(np.radians(170.) / 2)])
+        elif face == "x_pos":
+            station = inverse(pose(LAYOUT_ORIGIN, (0, 0, 0, 1))) @ pose(
+                [-.597, -.890, .032], [0., 0., np.sin(np.radians(100.0) / 2), np.cos(np.radians(100.0) / 2)])
+        elif face == "y_pos":
+            station = inverse(pose(LAYOUT_ORIGIN, (0, 0, 0, 1))) @ pose(
+                [-.650, -.840, .032], [0., 0., np.sin(np.radians(92.0) / 2), np.cos(np.radians(92.0) / 2)])
         else:
             station = unpack(ref[1]["base"])
         tangent = np.eye(3)[1 if axis == 0 or face == "floor" else 0]
@@ -147,6 +153,12 @@ class Geometry:
         if face == "y_neg":
             lean_tilts = ((.5, 1.6), (.5, 1.8), (.5, 1.3), (.25, 1.4), (.0, 1.8))
             rolls = (0., np.pi, -np.pi/2, np.pi/2)
+        elif face == "x_pos":
+            lean_tilts = ((.0, .65), (-.1, .65), (.0, .55), (-.2, .55))
+            rolls = (np.pi/2, -np.pi/2, 0., np.pi)
+        elif face == "y_pos":
+            lean_tilts = ((.0, .65), (.0, .55), (-.2, .65), (.2, .65))
+            rolls = (np.pi, -np.pi/2, np.pi/2, 0.)
         elif face == "x_neg":
             lean_tilts = tuple((0., t) for t in (1.2, 1.4, 1.7, 2.0, .70, .35, 0.))
             rolls = (np.pi, -3*np.pi/4, 3*np.pi/4, -np.pi/2, np.pi/2, 0., -np.pi/4, np.pi/4)
@@ -170,11 +182,15 @@ class Geometry:
         for row in (ref[1], ref[0], ref[2]):
             recorded = unpack(row["sponge"])
             wrist_seed = unpack(row["wrist"]) @ grasp
-            candidates = (*orientations, recorded, wrist_seed) if face in ("floor", "y_neg") else (recorded, wrist_seed, *orientations)
+            candidates = (*orientations, recorded, wrist_seed) if face in ("floor", "y_neg", "x_pos") else (recorded, wrist_seed, *orientations)
             if face == "floor":
                 shifts, strokes = (-.04, 0., .04, -.08, .08), (-.05, .05, -.08, .08)
             elif face in ("x_neg", "y_neg"):
                 shifts, strokes = (-.08, -.04, 0., .04, .08) if face == "y_neg" else (-.04, 0., .04, -.08, .08), (.06, -.06, .08, -.08, .05, -.05)
+            elif face == "x_pos":
+                shifts, strokes = (0., -.04, .04), (-.06, .06, -.08, .08)
+            elif face == "y_pos":
+                shifts, strokes = (.0, -.04, .05), (.06, -.06, .08, -.08)
             else:
                 shifts, strokes = (0., .04, -.04, .08, -.08), (.08, -.08, .05, -.05)
             for orientation in candidates:
@@ -182,9 +198,13 @@ class Geometry:
                     for stroke in strokes:
                         contact = orientation.copy()
                         contact[:3,3] = recorded[:3,3] + tangent*shift
+                        if face == "y_pos":
+                            contact[2,3] += .13
+                        elif face == "x_pos":
+                            contact[2,3] += .05
                         rotated = SPONGE @ contact[:3,:3].T
                         support = np.min(rotated[:,axis]*sign)
-                        depth = .0045 if face == "y_neg" else (.004 if face == "x_neg" else .001)
+                        depth = .0055 if face == "y_neg" else (.0030 if face == "y_pos" else (.004 if face in ("x_neg", "x_pos") else .001))
                         contact[axis,3] = spec["plane"] - support*sign - depth*sign
                         end = contact.copy()
                         end[:3,3] += tangent*stroke
@@ -196,6 +216,16 @@ class Geometry:
                         above[2,3] = max(ABOVE_RIM, pre[2,3] + .075)
                         exit_pose = retract.copy()
                         exit_pose[2,3] = max(ABOVE_RIM, retract[2,3] + .075)
+                        if face == "x_pos":
+                            from scipy.spatial.transform import Rotation
+                            from .transit import RIGHT_CARRY
+
+                            r_pre = (pre @ inverse(grasp))[:3,:3]
+                            r_carry = (station @ RIGHT_CARRY)[:3,:3]
+                            d_rot = Rotation.from_matrix(r_carry @ r_pre.T).as_rotvec()
+                            r_abv = Rotation.from_rotvec(d_rot * .45).as_matrix() @ r_pre
+                            for high in (above, exit_pose):
+                                high[:3,:3] = r_abv @ grasp[:3,:3]
                         if not all(self.contact_proxy(sample, face)
                                    for sample in (contact, interpolate(contact, end, .5), end)):
                             continue

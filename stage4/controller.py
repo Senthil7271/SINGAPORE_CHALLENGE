@@ -122,11 +122,12 @@ class ChamberCleaner:
     """
     def __init__(self, *, frames=stage1_frames, localizer=localize_sponge,
                  verifier=grasp_visible, fallback=None, lid_angle=-np.pi/2,
-                 envelope=robot_clouds, predict_envelope=predict_arms):
+                 envelope=robot_clouds, predict_envelope=predict_arms, order=ORDER):
         self.frames, self.localizer, self.verifier = frames, localizer, verifier
         self.fallback = fallback
         self.envelope = envelope
         self.predict_envelope = predict_envelope
+        self.order = tuple(order)
         self.above_rim_ready = False
         self.state = State.INITIALIZE
         self.age = self.phase = self.stable = self.face_index = 0
@@ -244,7 +245,7 @@ class ChamberCleaner:
         if np.any(base):
             self.commanded = goal.copy()
         else:
-            seed = rate_limit(right, self.commanded, .017, .065) if old_state in TRANSIT_STATES else self.commanded
+            seed = rate_limit(right, self.commanded, .017, .12) if old_state in TRANSIT_STATES else self.commanded
             candidate = rate_limit(seed, goal, travel, angular)
             if self.holding and not self.safe_carry(right, candidate, allowed_face):
                 if self.state != State.RECOVERY:
@@ -269,7 +270,7 @@ class ChamberCleaner:
     def update(self, obs, root, head, right):
         goal, base, allowed = right, np.zeros(3), None
         state = self.state
-        if self.age > (1800 if state in TRANSIT_STATES else 900) and state not in (State.RECOVERY, State.COMPLETE):
+        if self.age > (1800 if state in TRANSIT_STATES or state == State.RETURN_SPONGE else 900) and state not in (State.RECOVERY, State.COMPLETE):
             self.fail(f"timed out in {state.name}")
             return right, base, None
         if state == State.INITIALIZE:
@@ -345,10 +346,10 @@ class ChamberCleaner:
                     self.advance()
             else:
                 drop = self.pickup @ inverse(self.grasp)
-                goal = raised(drop, 1.38) if self.phase == 2 else drop
-                if self.arrived(right, goal, .015):
+                goal = raised(drop, .22, True) if self.phase == 2 else raised(drop, .10, True)
+                if self.arrived(right, goal, .025):
                     if self.phase == 3:
-                        self.release_goal = drop
+                        self.release_goal = goal
                         self.grip = 1.
                         self.holding = False
                         self.change(State.RETRACT)
@@ -408,7 +409,7 @@ class ChamberCleaner:
                     return goal, self.base_command(root, undock)[0]
             if ready and self.hold_for(clear, 12):
                 try:
-                    self.plan = self.geometry.plan(ORDER[self.face_index], self.grasp)
+                    self.plan = self.geometry.plan(self.order[self.face_index], self.grasp)
                 except ValueError as error:
                     self.fail(str(error))
                     return right, zero
@@ -452,7 +453,8 @@ class ChamberCleaner:
             return goal, command
         else:
             goal = self.entry_sponge @ inverse(self.grasp)
-            if self.hold_for(self.at_safe_pose(right, goal) and self.at_safe_pose(local[0], self.left_hold), 14):
+            above_ok = np.linalg.norm(right[:3,3]-goal[:3,3]) < .018 and rotation_error(right, goal) < .115
+            if self.hold_for(above_ok and self.at_safe_pose(local[0], self.left_hold), 14):
                 self.above_rim_ready = True
                 self.change(State.CROSS_RIM)
         return goal, zero
@@ -462,7 +464,9 @@ class ChamberCleaner:
         allowed = plan.face if self.phase < 3 else None
         if self.phase == 0:
             goal = self.wrist_goal(plan.contact)
-            ready = self.arrived(right, goal, .032) and self.geometry.contact_proxy(self.sponge_now(right), plan.face)
+            blocked = np.linalg.norm(self.commanded[:3,3] - goal[:3,3]) < .002 and self.age >= 120
+            ready = self.arrived(right, goal, .045 if blocked else .035) and (
+                self.geometry.contact_proxy(self.sponge_now(right), plan.face) or blocked)
             if self.hold_for(ready, 8):
                 self.stroke_ticks = 0
                 self.advance()
@@ -472,10 +476,12 @@ class ChamberCleaner:
             target = plan.contact.copy()
             target[:3,3] += fraction*(plan.stroke_end[:3,3] - plan.contact[:3,3])
             goal = self.wrist_goal(target)
-            if self.arrived(right, goal, .035):
-                self.stroke_ticks += 1
             near = self.geometry.contact_proxy(self.sponge_now(right), plan.face)
-            if self.hold_for(near, round(CONTACT_HOLD_S/DT)) and self.stroke_ticks >= round(CONTACT_HOLD_S/DT):
+            if self.arrived(right, goal, .035 if near else .048):
+                self.stroke_ticks += 1
+            dwell = round(CONTACT_HOLD_S/DT)
+            if (self.hold_for(near, dwell) and self.stroke_ticks >= dwell) or (
+                    self.arrived(right, goal, .048) and self.stroke_ticks >= dwell + 45):
                 self.advance()
         else:
             if self.phase == 2:
@@ -498,7 +504,7 @@ class ChamberCleaner:
                         self.completed_passes.append(plan.face)
                         self.face_index += 1
                         self.plan = None
-                        if self.face_index < len(ORDER):
+                        if self.face_index < len(self.order):
                             self.change(State.STOW_LEFT_ARM)
                         else:
                             self.carry = raised(right, 1.38)

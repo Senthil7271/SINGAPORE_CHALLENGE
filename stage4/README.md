@@ -190,3 +190,41 @@ Validated seed-1 camera run (`stage4/media/xneg-run-seed1/`):
 - Max robot–fixture collision force: `0.0 N` (`chamber: 0.0`, `lid: 0.0`, `table: 0.0`).
 - Max grasp position error: `12.93 mm`.
 
+## Phase 5 Full 5-Surface Chamber Cleaning (`y_neg`, `y_pos`, `x_pos`)
+
+All remaining walls (`y_neg`, `y_pos`, `x_pos`) were implemented using demonstration-guided reference trajectories from `04-egocentric.mp4` (30 fps, `0..3569`) and Hugging Face `sgeaichallenge/ecm2027_sim_data` (`Roco_ChamberTask_LeRobot_v30/batch2/ChamberServiceTask_1793077412860260`, 30 fps 1:1 with `file-000.parquet` rows `0..3956`) combined with `stage4/reference.json`:
+
+- **Cleaning order (`planner.py` `ORDER`)**: `("x_pos", "floor", "x_neg", "y_neg", "y_pos")`. Running `x_pos` before `floor` avoids the `-9.3 mm` axial sponge compression observed during downward floor pressing (`dpos_mm = [-9.3, +0.5, -0.4]`), preserving unbroken `x_pos` contact while subsequent passes (`floor`, `x_neg`, `y_neg`, `y_pos`) remain solidly above `0.50 s`.
+- **Wall-specific docking, orientation & depth (`planner.py`)**:
+  - `x_pos`: env station `[-0.597, -0.890, 0.032]`, yaw `100.0°`, `roll = +pi/2`, `tilt = 0.65`, `z + 0.05`, `depth = 0.0040`, and `0.45` SLERP from `precontact` toward `RIGHT_CARRY` at `above`/`exit_pose` to keep `CROSS_RIM` rotational tracking tight while clearing `Chamber001_Collider32`.
+  - `y_neg`: env station `[-0.300, -0.920, 0.032]`, yaw `170.0°`, `depth = 0.0055`.
+  - `y_pos`: env station `[-0.650, -0.840, 0.032]`, yaw `92.0°`, `roll = pi`, `tilt = 0.65`, `z + 0.13`, `depth = 0.0030`.
+- **Controller & return completion (`controller.py`)**:
+  - `0.12 rad` transit angular leash and `0.115 rad` above-rim right-wrist gate prevent IK steady-state lag (`~0.10 rad`) from stalling `VERIFY_ABOVE_RIM_POSE` on `x_pos`.
+  - Contact-stall advance in `wipe()` `phase 0/1` (`blocked` tolerance `0.045 m` when `commanded` reaches `goal` after `120` ticks; `stroke_ticks` fallback at `.048 m`).
+  - `RETURN_SPONGE` descends via `raised(drop, .22, True)` -> `raised(drop, .10, True)` before opening the gripper over the pickup spot and retracting `+0.15 m` (`RETRACT -> COMPLETE`).
+- **Local dev-runner options (`run_local.py`)**: `--fast-physx` (no-camera PhysX screening mode using privileged state, strictly dev-only) and `--faces` subset selector, leaving `--limit all --enable_cameras --record` 100% pure-RGB.
+
+### Synchronized Demonstration & Authored Parameter Reference
+
+| Surface / Phase | HF `ChamberServiceTask_...0260` Rows (Time at 30 fps) | `04-egocentric.mp4` Frames (30 fps) | Authored Base EnvXY / Yaw | Entry Above-Rim Wrist EnvXYZ | Authored Chamber Wipe Stroke `(x, y, z)` |
+|---|---|---|---|---|---|
+| Pickup / Handoff | `1250..1400` (`41.7..46.7 s`) | `147` (`4.9 s`) | Tabletop seed `[0.35, -0.98]`, `90°` | Direct tabletop approach | Top-down grasp & verify |
+| `x_pos` wall | `2740..2810` (`91.3..93.7 s`) | `1900..2260` (`63.3..75.3 s`) | `(-0.597, -0.890)`, `100.0°` | `(-0.418, -0.497, +1.443)` | `(+0.292, -0.059, +0.059) -> (+0.292, -0.119, +0.059)` |
+| `floor` | `2424..2482` (`80.8..82.7 s`) | `442..737` (`14.7..24.6 s`) | `(-0.664, -0.741)`, `92.7°` | `(-0.744, -0.387, +1.558)` | `(-0.213, -0.120, -0.130) -> (-0.213, -0.170, -0.130)` |
+| `x_neg` wall | `1500..1650` (`50.0..55.0 s`) | `885..1327` (`29.5..44.2 s`) | `(-0.913, -0.863)`, `80.5°` | `(-0.596, -0.384, +1.503)` | `(-0.297, -0.126, +0.027) -> (-0.297, -0.066, +0.027)` |
+| `y_neg` wall | `2960..3000` (`98.7..100.0 s`) | `1455..1770` (`48.5..59.0 s`) | `(-0.300, -0.920)`, `170.0°` | `(-0.696, -0.368, +1.515)` | `(-0.245, -0.298, -0.014) -> (-0.185, -0.298, -0.014)` |
+| `y_pos` wall | `1860..1980` (`62.0..66.0 s`) | `2350..2530` (`78.3..84.3 s`) | `(-0.650, -0.840)`, `92.0°` | `(-0.473, -0.234, +1.445)` | `(+0.050, +0.304, +0.072) -> (+0.110, +0.304, +0.072)` |
+| Sponge return | `3350..3956` (`111.7..131.9 s`) | `3245..3540` (`108.2..118.0 s`) | Back to `pickup_station` | Lift `1.38 m` -> `z + 0.22` -> `z + 0.10` | Release & retract `+0.15 m` -> `COMPLETE` |
+
+### Validated Seed-1 Camera-Enabled Result (`stage4/media/all-faces-run-seed1/`)
+
+*Fixture-seeded development validation (local fixture pre-populates Stages 1–3; not an integrated Stage 1–4 competition result):*
+
+- Official score: `10/13` total (`Stage 4 = 6/6`; `1a_lid_lifted_1cm`, `1b_lid_stable_open`, `2_part_lifted_1cm`, `3_part_in_box_stable`, `4a_sponge_picked_up`, `4b_wipe_wall_x_pos`, `4b_wipe_floor`, `4b_wipe_wall_x_neg`, `4b_wipe_wall_y_neg`, `4b_wipe_wall_y_pos` all `true`).
+- Outcome: `passed = true`, `state = COMPLETE`, `stop_reason = null`, `completed_passes = ["x_pos", "floor", "x_neg", "y_neg", "y_pos"]` (`12,032` policy ticks / `240.64 s` simulated controller run, `episode_steps = 12228`).
+- Continuous PhysX contact durations (`>= 0.50 s` required): `x_pos = 0.98 s` (`49` ticks), `floor = 1.06 s` (`53` ticks), `x_neg = 3.88 s` (`194` ticks), `y_neg = 3.96 s` (`198` ticks), `y_pos = 6.70 s` (`335` ticks).
+- Max robot–fixture unintended collision force: `0.0 N` (`chamber: 0.0`, `lid: 0.0`, `table: 0.0`).
+- Max grasp position error while held: `19.51 mm`; final returned sponge pose `[0.3515, -0.5030, 0.8001]` (`held_policy = false`), retracted `right_wrist_z = 1.0957 m`.
+- Recordings & artifacts: `stage4/media/all-faces-run-seed1/{first_person_camera_rgb.mp4,left_hand_camera_rgb.mp4,right_hand_camera_rgb.mp4,metrics.json,outcome.json}` (run telemetry in `.ecm-local/stage4-runtime/final-all-cam-seed1/out/telemetry.jsonl`).
+

@@ -75,7 +75,7 @@ class PlannerTests(unittest.TestCase):
         self.assertIn("Chamber001_Collider23", names)
 
 
-def kinematic_trace(max_steps=6500, approach_only=True, stop_after_passes=None):
+def kinematic_trace(max_steps=6500, approach_only=True, stop_after_passes=None, order=None):
     """Perfect wrist tracking and simple base integration. No physics or RGB inference."""
     root = pose([.4,-.85,.032], [0,0,np.sqrt(.5),np.sqrt(.5)])
     wrists = [pose([.28,.28,1.10], [0,0,0,1]), pose([.29,-.24,1.1], [0,0,0,1])]
@@ -86,7 +86,8 @@ def kinematic_trace(max_steps=6500, approach_only=True, stop_after_passes=None):
     cleaner = ChamberCleaner(frames=frames,
                              localizer=lambda *_: (np.array([.375,-.547,.765]), .24),
                              verifier=lambda _: True, envelope=lambda *_: [],
-                             predict_envelope=lambda *_: [])
+                             predict_envelope=lambda *_: [],
+                             **({} if order is None else {"order": order}))
     for _ in range(max_steps):
         row = cleaner.step({})
         goal = pose(row[7:10], row[10:14])
@@ -130,7 +131,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(len(chamber.entry_bridge(plan.above @ inverse(grasp), plan.precontact @ inverse(grasp), grasp)), 1)
         self.assertEqual(len(chamber.entry_bridge(plan.retract @ inverse(grasp), plan.above @ inverse(grasp), grasp)), 1)
         states = []
-        for cleaner, *_ in kinematic_trace(max_steps=8000, approach_only=False, stop_after_passes=("floor", "x_neg")):
+        for cleaner, *_ in kinematic_trace(max_steps=8000, approach_only=False, stop_after_passes=("floor", "x_neg"), order=("floor", "x_neg")):
             if not states or states[-1] != cleaner.state:
                 states.append(cleaner.state)
         self.assertIsNone(cleaner.failure)
@@ -138,6 +139,32 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(cleaner.completed_passes, ["floor", "x_neg"])
         self.assertIn(State.WIPE_FLOOR, states)
         self.assertIn(State.WIPE_X_NEG, states)
+
+    def test_all_faces_plans_and_kinematic_flow(self):
+        sponge, wrist = tabletop_grasp([.3511833,-.5076674,.765], 2.571074)
+        grasp = inverse(wrist) @ sponge
+        chamber = Geometry(-np.pi/2)
+        transit = Transit(chamber)
+        for face in ("y_neg", "x_pos", "y_pos"):
+            plan = chamber.plan(face, grasp)
+            station = pose(LAYOUT_ORIGIN, (0,0,0,1)) @ plan.station
+            self.assertIsNone(transit.collision(station, [], margin=.018))
+            self.assertIsNotNone(chamber.entry_bridge(plan.above @ inverse(grasp), plan.precontact @ inverse(grasp), grasp))
+            self.assertIsNotNone(chamber.entry_bridge(plan.retract @ inverse(grasp), plan.above @ inverse(grasp), grasp))
+        states = []
+        for cleaner, *_ in kinematic_trace(max_steps=20000, approach_only=False):
+            if not states or states[-1] != cleaner.state:
+                states.append(cleaner.state)
+            if cleaner.done:
+                break
+        self.assertIsNone(cleaner.failure)
+        self.assertTrue(cleaner.done)
+        self.assertEqual(cleaner.completed_passes, list(ORDER))
+        self.assertIn(State.WIPE_Y_NEG, states)
+        self.assertIn(State.WIPE_X_POS, states)
+        self.assertIn(State.WIPE_Y_POS, states)
+        self.assertIn(State.RETURN_SPONGE, states)
+        self.assertIn(State.RETRACT, states)
 
     def test_missing_detection_enters_recovery(self):
         identity = np.eye(4)

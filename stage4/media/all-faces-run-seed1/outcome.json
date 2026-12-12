@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "limit": "all",
+  "stop_reason": null,
+  "state": "COMPLETE",
+  "completed_passes": [
+    "x_pos",
+    "floor",
+    "x_neg",
+    "y_neg",
+    "y_pos"
+  ]
+}
