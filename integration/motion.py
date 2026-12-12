@@ -160,6 +160,26 @@ class Scene(Transit):
                     return link, name
         return None
 
+    def payload_collision(self, world_poses, vertices, intended=(), margin=.012):
+        """Check the carried wafer independently of the arm link envelopes."""
+        for world_pose in world_poses:
+            cloud = points(world_pose, vertices)
+            low, high = cloud.min(0) - margin, cloud.max(0) + margin
+            candidates = np.flatnonzero(((high > self.boxes[:, 0]) & (low < self.boxes[:, 1])).all(1))
+            for index in candidates:
+                name = self.names[index]
+                if not name.startswith("Chamber001_") or name in intended:
+                    continue
+                if index in self.lid_indices:
+                    lid_index = np.searchsorted(self.lid_indices, index)
+                    lid_points = (cloud - self.hinge) @ self.lid_unrotate.T + self.hinge
+                    bottom, top = self.lid_closed_bounds[lid_index]
+                    if not ((lid_points.max(0) + margin > bottom)
+                            & (lid_points.min(0) - margin < top)).all():
+                        continue
+                return "wafer", name
+        return None
+
 
 class GuardedMotion:
     def __init__(self):
@@ -174,7 +194,8 @@ class GuardedMotion:
         self.commanded = [w.copy() for w in wrists]
         return action(*wrists, right_grip=grip)
 
-    def arms(self, obs, base, wrists, targets, grip, scene, intended=(), speed=.0035):
+    def arms(self, obs, base, wrists, targets, grip, scene, intended=(), speed=.0035,
+             payload=None, payload_intended=()):
         if self.commanded is None:
             self.commanded = wrists
         commands = [rate_limit(rate_limit(w, old, .032, .15), goal, speed, .022)
@@ -184,6 +205,13 @@ class GuardedMotion:
                        for i, (links, gripper) in enumerate(zip(arm_links, (1., grip))))
         self.blocked = opposing_arm_overlap(left, right) or scene.collision(
             base, [*left, *right], intended=intended)
+        if not self.blocked and payload is not None:
+            grasp, vertices = payload
+            endpoints = (arm_links[1][-1], commands[1])
+            sweep = [base @ wrists[1] @ grasp]
+            for endpoint in endpoints:
+                sweep.extend(base @ interpolate(wrists[1], endpoint, t) @ grasp for t in (.5, 1.))
+            self.blocked = scene.payload_collision(sweep, vertices, intended=payload_intended)
         if self.blocked:
             return self.stop(wrists, grip)
         self.commanded = commands

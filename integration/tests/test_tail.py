@@ -11,9 +11,10 @@ from integration.policy import ChamberServiceTail
 from stage4.controller import State
 from stage4.math3d import interpolate, inverse, points, pose
 from stage4.transit import LEFT_STOW, RIGHT_CARRY
-from stage5.controller import WaferInstaller
+from stage5.controller import PART_ENVELOPE, SEAT_SUPPORTS, WaferInstaller
 from stage5.vision import BAR, PICKUP, RIM, SEAT, locate_wafer, project
 from stage6.controller import CONTACT_RADIUS, DOCK, PAD, REAR_ROUTE, contact_pose
+from stage6.handle import HANDLE, handle_pose
 from stage6.vision import LID_TOP, LENGTH, PIVOT, WIDTH, lid_angle, lid_transform
 
 
@@ -127,6 +128,31 @@ class GeometryTests(unittest.TestCase):
                 envelopes.append(list(arm_clouds(side, links, 1.)))
             self.assertIsNone(opposing_arm_overlap(*envelopes))
             self.assertIsNone(scene.collision(root, [*envelopes[0], *envelopes[1]]))
+
+    def test_handle_grasp_tracks_handle_through_hinge_motion(self):
+        for angle in np.linspace(np.pi / 2, 1.27, 8):
+            wrist = handle_pose(angle, .310)
+            np.testing.assert_allclose(points(wrist, [-.310, 0., 0.]),
+                                       lid_transform(angle, HANDLE), atol=1e-8)
+
+    def test_wafer_sweep_rejects_low_corner_crossing(self):
+        scene = Scene()
+        start = pose([.014, -.440, .872], [0., 0., 0., 1.])
+        prior_carry = shift(start, dx=-.075, dy=-.150, dz=.413)
+        clearance = shift(start, dx=.045, dy=-.135, dz=.380)
+        legacy_sweep = [interpolate(start, prior_carry, t) for t in np.linspace(0, 1, 41)]
+        self.assertIsNotNone(scene.payload_collision(legacy_sweep, PART_ENVELOPE))
+        for begin, end in [(start, clearance), (clearance, prior_carry)]:
+            safe_sweep = [interpolate(begin, end, t) for t in np.linspace(0, 1, 41)]
+            self.assertIsNone(scene.payload_collision(safe_sweep, PART_ENVELOPE))
+
+    def test_wafer_support_exception_never_exempts_rim(self):
+        scene = Scene()
+        seat = pose(SEAT, [0., 0., 0., 1.])
+        self.assertIsNotNone(scene.payload_collision([seat], PART_ENVELOPE))
+        self.assertIsNone(scene.payload_collision([seat], PART_ENVELOPE, intended=SEAT_SUPPORTS))
+        rim = pose([-.23, -.60, 1.14], [0., 0., 0., 1.])
+        self.assertIsNotNone(scene.payload_collision([rim], PART_ENVELOPE, intended=SEAT_SUPPORTS))
 
     def test_collision_query_includes_fixed_chamber(self):
         scene = Scene()

@@ -13,7 +13,17 @@ from stage4.transit import LEFT_STOW, RIGHT_CARRY
 from .vision import HEAD, PICKUP, SEAT, locate_wafer
 
 
-PART_ENVELOPE = corners([[-.152, -.152, -.005], [.152, .152, .055]])
+# Circumscribed disk and the raised handle. The corners of a square
+# envelope substantially overestimate the disk when the gripper yaws.
+_disk_angles = np.arange(32) * (2 * np.pi / 32)
+_disk_radius = .152 / np.cos(np.pi / 32)
+_disk_xy = _disk_radius * np.column_stack((np.cos(_disk_angles), np.sin(_disk_angles)))
+PART_ENVELOPE = np.vstack((
+    np.column_stack((_disk_xy, np.full(32, -.005))),
+    np.column_stack((_disk_xy, np.full(32, .005))),
+    corners([[-.071, -.010, .004], [.071, .010, .055]]),
+))
+SEAT_SUPPORTS = ("Chamber001_Collider23", "Chamber001_Collider32")
 # The official demonstration pinches the right half of the transverse handle.
 # The finger remains above the wafer and approaches the thin face of the bar.
 GRASP_Q = np.array([.852, -.017, .523, .018])
@@ -141,12 +151,19 @@ class WaferInstaller:
                 lifted = (found is not None and found[0][2] > self.center[2] + .065)
                 if self.count(lifted, 5):
                     self.initial_lift = float(found[0][2] - self.center[2])
-                    self.change("carry")
+                    self.change("clear_lift")
         elif phase == "retry":
             goal = shift(self.pick, dx=.06, dz=.15)
             target = inverse(root) @ goal
             if near(right, goal):
                 self.change("localize")
+        elif phase == "clear_lift":
+            # Stay on the tray side of the chamber until the entire disk is
+            # above the rim. A diagonal rise towards the chamber clips its corner.
+            goal = shift(self.pick, dx=.045, dy=-.135, dz=.495)
+            target = inverse(root) @ goal
+            if near(right, goal, .024):
+                self.change("carry")
         elif phase == "carry":
             # Keep the part horizontal while raising it clear of the chamber rim.
             goal = shift(self.pick, dx=-.07, dy=-.16, dz=.535)
@@ -163,9 +180,9 @@ class WaferInstaller:
             goals = {
                 "prepare_seat": shift(self.seat, dy=-.180, dz=.24),
                 "cross_rim": shift(self.seat, dy=-.025, dz=.205),
-                "lower": shift(self.seat, dz=.009),
-                "unload": shift(self.seat, dz=.015),
-                "release": shift(self.seat, dz=.015),
+                "lower": shift(self.seat, dz=.034),
+                "unload": shift(self.seat, dz=.037),
+                "release": shift(self.seat, dz=.037),
                 "retract": shift(self.seat, dx=.035, dz=.205),
                 "verify": root @ RIGHT_CARRY,
             }
@@ -179,7 +196,7 @@ class WaferInstaller:
                 self.change("lower")
             elif phase == "lower" and self.count(near(right, goal, .014, .12), 8):
                 self.change("unload")
-            elif phase == "unload" and self.count(near(right, goal, .014, .12), 10):
+            elif phase == "unload" and self.count(near(right, goal, .024, .12), 10):
                 self.held = False
                 self.change("release")
             elif phase == "release" and active_grip < .13:
@@ -197,7 +214,10 @@ class WaferInstaller:
                         after = np.median(late, axis=0)
                         self.done = (np.linalg.norm(before - after) <= .015
                                      and np.linalg.norm(SEAT - after) <= .043)
-        command = self.motion.arms(obs, root, wrists, [LEFT_STOW, target], grip, self.scene, speed=speed)
+        payload = (self.grasp, PART_ENVELOPE) if self.held else None
+        support = SEAT_SUPPORTS if phase in ("lower", "unload") else ()
+        command = self.motion.arms(obs, root, wrists, [LEFT_STOW, target], grip, self.scene,
+                                   speed=speed, payload=payload, payload_intended=support)
         return self.check(command)
 
     def check(self, command):

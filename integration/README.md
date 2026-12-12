@@ -73,3 +73,11 @@ The three camera streams, official score, and physical measurements are in `stag
 Stage 6 remains experimental. The rear approach completed on the unchanged scene. During closure both the single-arm and bimanual configurations triggered the existing 30 N robot–fixture guard before closure. Slower contact, longer hinge moment arms, observed-wrist displacement limits, and a fixture start at 96.5% opening were screened in PhysX. The final bimanual trial reached 36.5 N peak finger–lid contact and ended at 96.46% normalized opening. The replacement remained seated throughout that run. The guard stayed active for all trials.
 
 See `stage6/media/diagnostic-seed1` for the official score and the attempt summaries. The continuous Stage 4 → Stage 5 → Stage 6 validation remains pending. Its outcome record is under `integration/media/stage4-to-stage6`.
+
+### Wafer clearance and handle closure
+
+The wafer now rises beside its tray before translating over the chamber rim. The arm controller checks the rotating disk and handle at the measured wrist, the predicted wrist, and the commanded wrist, including intermediate poses. During lowering and unloading, the two authored seat supports are eligible for intended wafer contact. The rim and lid remain checked throughout the move.
+
+The local runner reports wafer–chamber and wafer–lid contacts directly from PhysX. It logs contact at the seat separately from unintended wafer contact. These readings belong to the local validation runner. The competition policy uses the RGB and proprioception fields to drive the robot.
+
+For independent lid experiments, add `--handle-lid` to select the upper-handle grasp. The panel-push controller remains available as the default until the handle method has physical validation.

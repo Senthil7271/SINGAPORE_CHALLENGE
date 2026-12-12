@@ -11,6 +11,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from integration.motion import frames
+from integration.wafer_contacts import WaferContacts
 from stage4.controller import ChamberCleaner, State
 from stage4.fixture import seed_prerequisites
 from stage4.math3d import action, points, quaternion
@@ -30,6 +31,7 @@ def main():
     parser.add_argument("--mode", choices=("stage5", "stage6", "combined", "transition"), default="combined")
     parser.add_argument("--diagnostic-state", action="store_true")
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--handle-lid", action="store_true", help="Use the lid-handle grasp controller")
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--rear-fixture", type=Path, help="Reuse a previously reached rear dock for isolated lid contact diagnostics")
@@ -63,7 +65,8 @@ def main():
 
     app = recorder = None
     outcome = {"passed": False, "mode": args.mode, "diagnostic_state": args.diagnostic_state,
-               "render_every_policy_steps": args.render_every}
+               "render_every_policy_steps": args.render_every,
+               "lid_controller": "handle" if args.handle_lid else "panel"}
     try:
         app = env_server.make_env(load_eval_config(path), env_server.app_launcher_args)
         env = app.unwrapped
@@ -78,6 +81,7 @@ def main():
                 return decode(_observation(raw, 1)[0])
             return {k: as_torch(v)[0].detach().cpu().numpy().copy() for k, v in raw["policy"].items()}
 
+        WaferContacts.enable(env.scene.stage)
         raw, _ = app.reset()
         obs = read_obs(raw)
         if not args.diagnostic_state and not all(obs[k].std() > 2. for k in (
@@ -165,6 +169,7 @@ def main():
             recorder.start(raw)
 
         diagnostics = Telemetry(env, task)
+        wafer_contacts = WaferContacts(env)
         stage = 4 if args.mode == "transition" else (6 if args.mode == "stage6" else 5)
         cleaner = None
         if stage == 4 and args.diagnostic_state:
@@ -194,6 +199,7 @@ def main():
         stop = None
         last = previous_physical = None
         peak = np.zeros(3)
+        peak_wafer_support = peak_wafer_unintended = 0.
         peak_retention = 0.
         stage5_points = ("5a_new_part_lifted_1cm", "5b_new_part_placed_stable")
         with (output / "telemetry.jsonl").open("w", buffering=1) as log:
@@ -215,11 +221,16 @@ def main():
                     continue
                 if stage == 6 and closer is None:
                     from stage6.controller import LidCloser
-                    closer = LidCloser(observe=lambda *_: float(task._lid_state(env)[1][0])) if args.diagnostic_state else LidCloser()
+                    from stage6.handle import HandleLidCloser
+
+                    closer_type = HandleLidCloser if args.handle_lid else LidCloser
+                    closer = (closer_type(observe=lambda *_: float(task._lid_state(env)[1][0]))
+                              if args.diagnostic_state else closer_type())
                     if args.rear_fixture:
                         closer.change("observe")
                 controller = installer if stage == 5 else closer
                 position_before = part_position().copy()
+                commanded_phase = controller.phase
                 command = controller.step(obs)
                 terminated, truncated = tick(command)
                 metrics = task.get_process_score_metrics()
@@ -246,6 +257,14 @@ def main():
                 if not terminated:
                     peak = np.maximum(peak, forces)
                 part = part_position()
+                wafer_support = wafer_unintended = 0.
+                if not terminated:
+                    allow_support = (stage == 6 or commanded_phase in (
+                        "lower", "unload", "release", "retract", "verify"
+                    )) and np.linalg.norm(part - SEAT) < .060
+                    wafer_support, wafer_unintended = wafer_contacts.read(allow_support)
+                    peak_wafer_support = max(peak_wafer_support, wafer_support)
+                    peak_wafer_unintended = max(peak_wafer_unintended, wafer_unintended)
                 if terminated and previous_physical is not None:
                     # Isaac Lab auto-resets on official success. Keep the final
                     # pre-reset physical observation for the terminal checks.
@@ -256,7 +275,7 @@ def main():
                     peak_retention = max(peak_retention, retention)
                 row = {
                     "tick": index, "stage": stage, "phase": controller.phase, "post_reset": terminated,
-                    "failure": controller.failure, "part_xyz": part.tolist(),
+                    "failure": controller.failure, "commanded_phase": commanded_phase, "part_xyz": part.tolist(),
                     "part_quat_xyzw": part_orientation().tolist(),
                     "stability_s": task._hold_time[0, 2:4].cpu().tolist(),
                     "part_displacement_m": float(np.linalg.norm(part - position_before)),
@@ -268,6 +287,7 @@ def main():
                     "targets_root_xyz": [command[:3].tolist(), command[7:10].tolist()],
                     "arm_joints": obs["joint_pos"][49:70].tolist(),
                     "lid_open": float(lid[0]), "lid_angle_rad": float(angle[0]),
+                    "wafer_support_force_n": wafer_support, "wafer_unintended_force_n": wafer_unintended,
                     "retention_error_m": retention, "process_score": metrics["process_score"],
                 }
                 log.write(json.dumps(row) + "\n")
@@ -279,6 +299,8 @@ def main():
                     stop = "Lid moved out of the verified open clearance during installation"
                 if not terminated and (not np.isfinite(forces).all() or forces.max() >= Telemetry.COLLISION_FORCE_N):
                     stop = f"Robot fixture contact guard: {forces.tolist()}"
+                if wafer_unintended > .25:
+                    stop = f"Wafer came into unintended contact with the chamber or lid ({wafer_unintended:.2f} N)"
                 if retention is not None and retention > .085:
                     stop = f"Wafer over 85 mm from predicted grasp ({retention:.3f} m)"
                 if controller.failure or stop or truncated:
@@ -306,7 +328,9 @@ def main():
                 previous_physical = row
         outcome.update(stop_reason=stop or (None if outcome["passed"] else "Step limit reached"),
                        last_stage=stage, peak_robot_fixture_force_n=dict(zip(("chamber", "lid", "table"), peak.tolist())),
-                       peak_grasp_retention_error_m=peak_retention)
+                       peak_grasp_retention_error_m=peak_retention,
+                       peak_wafer_support_force_n=peak_wafer_support,
+                       peak_wafer_unintended_force_n=peak_wafer_unintended)
         save(output / "metrics.json", task.get_process_score_metrics())
         print(outcome, flush=True)
     except BaseException as exc:
