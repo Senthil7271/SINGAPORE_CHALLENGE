@@ -1,0 +1,42 @@
+{
+  "run_id": "p5g",
+  "seed": 1,
+  "stage5_score": 2,
+  "local_evaluator_total": 12,
+  "diagnostic_ground_truth_for_wafer_localization": true,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "peak_lift_above_settled_tray_m": 0.5335589647293091,
+  "final_placement_error_m": 0.018305659728466116,
+  "final_part_xyz": [
+    -0.5157009959220886,
+    -0.24423116445541382,
+    1.0070151090621948
+  ],
+  "final_part_quat_xyzw": [
+    -0.04777466133236885,
+    0.06229206547141075,
+    0.015046578831970692,
+    0.9968003034591675
+  ],
+  "placement_stability_s": 8.540005683898926,
+  "peak_retention_error_m": 0.014877590825224225,
+  "peak_monitored_robot_fixture_force_n": 0.0,
+  "final_phase": "verify",
+  "final_wrist_root_xyz": [
+    [
+      0.2977749380499143,
+      0.3262519194964052,
+      1.303527406849522
+    ],
+    [
+      0.16996547364946207,
+      -0.37738453400022454,
+      1.5317103780352719
+    ]
+  ]
+}
