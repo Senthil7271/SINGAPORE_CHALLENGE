@@ -44,15 +44,24 @@ class GuardedLeftPush(LeftSideCloser):
     Without an encoder, the policy tracks the lid outline in the head image.
     """
 
-    def __init__(self, observe=None, *, allow_lid_load=False):
+    def __init__(self, observe=None, *, allow_lid_load=False, lid_force_target=90., lid_force_limit=None):
         super().__init__(observe=observe)
+        if not np.isfinite(lid_force_target) or lid_force_target <= 7.5:
+            raise ValueError("Lid force target must be finite and greater than 7.5 N")
+        if lid_force_limit is not None and (
+                not np.isfinite(lid_force_limit) or lid_force_limit < lid_force_target):
+            raise ValueError("Lid force limit must be finite and at least the force target")
         self.allow_lid_load = allow_lid_load
+        self.lid_force_target = lid_force_target
+        self.lid_force_limit = lid_force_limit
 
     def step(self, obs):
         root, wrists, camera = frames(obs)
         loads = np.asarray(obs.get("fixture_forces_n", ()), dtype=float)
         if loads.shape != (3,) or not np.isfinite(loads).all() or (loads < 0.).any():
             return self.hold(wrists, "Stage 6 contact feedback unavailable")
+        if self.lid_force_limit is not None and loads[1] >= self.lid_force_limit:
+            return self.hold(wrists, f"Lid force reached the {self.lid_force_limit:g} N experiment limit")
         pressing = self.allow_lid_load and self.phase == "push"
         if (not pressing and loads[1] >= CONTACT_LIMIT) or max(loads[0], loads[2]) > 2.:
             return self.hold(wrists, "Stage 6 fixture contact limit reached")
@@ -119,7 +128,7 @@ class GuardedLeftPush(LeftSideCloser):
             # Higher angles need more external closing torque. Ramp the
             # reference down continuously as gravity takes more of the load.
             upright = np.clip((angle - 1.10) / .30, 0., 1.)
-            setpoint = 7.5 + (82.5 if pressing else 21.) * upright
+            setpoint = 7.5 + (self.lid_force_target - 7.5 if pressing else 21.) * upright
             anticipated_load = load + max(0., load - self.previous_load)
             self.previous_load = load
             advance = np.clip(.000008 * (setpoint - anticipated_load), -.00035, .00022)

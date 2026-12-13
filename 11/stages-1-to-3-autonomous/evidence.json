@@ -1,0 +1,182 @@
+{
+  "source_run": "vision-20261213T114440Z-OL2rZuls",
+  "source_kind": "continuous live policy episode",
+  "seed": 42,
+  "episode_sim_time_s": 48.32,
+  "accepted_actions": 2416,
+  "stage_scores": {
+    "1. Lift off chamber top": 2,
+    "2. Extract large part": 1,
+    "3. Pack part into box": 1
+  },
+  "process_score_through_stage_3": 4,
+  "controller_phases": [
+    {
+      "step": 301,
+      "phase": "dock"
+    },
+    {
+      "step": 347,
+      "phase": "preposition"
+    },
+    {
+      "step": 383,
+      "phase": "lead"
+    },
+    {
+      "step": 445,
+      "phase": "brace"
+    },
+    {
+      "step": 501,
+      "phase": "lift"
+    },
+    {
+      "step": 626,
+      "phase": "hold"
+    },
+    {
+      "step": 696,
+      "phase": "seat_lid_hand"
+    },
+    {
+      "step": 758,
+      "phase": "push_lid_to_stop"
+    },
+    {
+      "step": 1054,
+      "phase": "release_lid"
+    },
+    {
+      "step": 1266,
+      "phase": "verify_parked_lid"
+    },
+    {
+      "step": 1314,
+      "phase": "dock_for_disk"
+    },
+    {
+      "step": 1418,
+      "phase": "above"
+    },
+    {
+      "step": 1456,
+      "phase": "align_disk"
+    },
+    {
+      "step": 1481,
+      "phase": "grasp"
+    },
+    {
+      "step": 1521,
+      "phase": "close_disk"
+    },
+    {
+      "step": 1547,
+      "phase": "test_lift"
+    },
+    {
+      "step": 1577,
+      "phase": "align_disk"
+    },
+    {
+      "step": 1592,
+      "phase": "grasp"
+    },
+    {
+      "step": 1664,
+      "phase": "close_disk"
+    },
+    {
+      "step": 1690,
+      "phase": "test_lift"
+    },
+    {
+      "step": 1720,
+      "phase": "lift_disk"
+    },
+    {
+      "step": 1764,
+      "phase": "withdraw"
+    },
+    {
+      "step": 1872,
+      "phase": "disk_held"
+    },
+    {
+      "step": 1897,
+      "phase": "lift_for_tray"
+    },
+    {
+      "step": 1917,
+      "phase": "carry_to_box"
+    },
+    {
+      "step": 2101,
+      "phase": "above_box"
+    },
+    {
+      "step": 2238,
+      "phase": "lower_into_box"
+    },
+    {
+      "step": 2301,
+      "phase": "release_in_box"
+    },
+    {
+      "step": 2371,
+      "phase": "packing_done"
+    }
+  ],
+  "minimum_lid_deg_after_hands_clear_verification": 88.36,
+  "final_lid_deg": 88.36,
+  "evaluator_events": [
+    {
+      "type": "episode_started",
+      "utc": "2026-12-13T11:44:54.858782+00:00",
+      "sim_time_s": 0.0
+    },
+    {
+      "type": "score_point",
+      "utc": "2026-12-13T11:46:04.462933+00:00",
+      "point": "1a_lid_lifted_1cm",
+      "sim_time_s": 7.8
+    },
+    {
+      "type": "score_point",
+      "utc": "2026-12-13T11:47:01.608009+00:00",
+      "point": "1b_lid_stable_open",
+      "sim_time_s": 13.84
+    },
+    {
+      "type": "stage_completed",
+      "utc": "2026-12-13T11:47:01.608049+00:00",
+      "stage": "1. Lift off chamber top",
+      "sim_time_s": 13.84
+    },
+    {
+      "type": "score_point",
+      "utc": "2026-12-13T11:49:56.672702+00:00",
+      "point": "2_part_lifted_1cm",
+      "sim_time_s": 31.3
+    },
+    {
+      "type": "stage_completed",
+      "utc": "2026-12-13T11:49:56.672761+00:00",
+      "stage": "2. Extract large part",
+      "sim_time_s": 31.3
+    },
+    {
+      "type": "score_point",
+      "utc": "2026-12-13T11:52:29.687587+00:00",
+      "point": "3_part_in_box_stable",
+      "sim_time_s": 47.22
+    },
+    {
+      "type": "stage_completed",
+      "utc": "2026-12-13T11:52:29.687644+00:00",
+      "stage": "3. Pack part into box",
+      "sim_time_s": 47.22
+    }
+  ]
+}

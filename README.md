@@ -49,3 +49,9 @@
 ==*==============- .=======+=====- :=+***=   .-::::::::..:   :=--.  ....:-=-+=======================
 ++========================+=====-:-::::::::::::::::::::::   .:::   :=--==-===+======================
 ```
+
+## Integrated autonomous service validation
+
+The integrated headless runner and current validation results are documented in [11/full-service/README.md](11/full-service/README.md). Run `bash 1/run_full_service.sh` from the repository root with the documented Isaac runtime installed.
+
+The latest local continuous run scored **9/13**. Full six-stage completion remains unverified. The [isolated 450 N closure experiment video](11/stage6-450N/stage6-450N-contact.mp4) records a measured peak of **104.7 N** and a clearance stop before full closure.

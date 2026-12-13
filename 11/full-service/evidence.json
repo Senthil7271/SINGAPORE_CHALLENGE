@@ -1,0 +1,73 @@
+{
+  "video": "stages-1-to-6-evidence.mp4",
+  "continuous_episode": false,
+  "upstream_revision": "149d9a30aef92526bed51d89a0c750ad98a362fb",
+  "segments": [
+    {
+      "stages": [
+        1,
+        2,
+        3
+      ],
+      "start_video_s": 0.0,
+      "duration_s": 48.334,
+      "type": "Live continuous episode",
+      "fixture_seeded_stages_in_source": [],
+      "evaluator_stage_scores": {
+        "1. Lift off chamber top": 2,
+        "2. Extract large part": 1,
+        "3. Pack part into box": 1
+      }
+    },
+    {
+      "stages": [
+        4
+      ],
+      "start_video_s": 48.334,
+      "duration_s": 80.234,
+      "type": "Separate live camera validation, sped up 3\u00d7",
+      "fixture_seeded_stages_in_source": [
+        1,
+        2,
+        3
+      ],
+      "evaluator_stage_scores": {
+        "4. Wiping of the chamber": 6
+      }
+    },
+    {
+      "stages": [
+        5
+      ],
+      "start_video_s": 128.568,
+      "duration_s": 38.634,
+      "type": "Separate live camera validation",
+      "fixture_seeded_stages_in_source": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "evaluator_stage_scores": {
+        "5. Unbox & place replacement": 2
+      }
+    },
+    {
+      "stages": [
+        6
+      ],
+      "start_video_s": 167.202,
+      "duration_s": 32.334,
+      "type": "Isaac Sim reconstruction from separate successful guarded autonomous telemetry; Stage 5 was live in the source run, shown here only for closure",
+      "fixture_seeded_stages_in_source": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "evaluator_stage_scores": {
+        "6. Close up chamber": 1
+      }
+    }
+  ]
+}

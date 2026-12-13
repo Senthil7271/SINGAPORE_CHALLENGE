@@ -38,6 +38,8 @@ def main():
     parser.add_argument("--legacy-panel", action="store_true", help="Use the rear panel diagnostic controller")
     parser.add_argument("--guarded-push", action="store_true", help="Use the experimental force-feedback closure")
     parser.add_argument("--allow-lid-load", action="store_true", help="Exempt intentional left fingertip lid pushing from the local force stop")
+    parser.add_argument("--lid-force-target", type=float, default=90.)
+    parser.add_argument("--lid-force-limit", type=float)
     parser.add_argument("--guarded-compliance", action="store_true", help="Use a compliant left-arm contact servo")
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
     parser.add_argument("--seed", type=int, default=1)
@@ -46,6 +48,14 @@ def main():
     parser.add_argument("--fixture-lid-open", type=float, default=1., help="Initial normalized lid angle for isolated Stage 6 or a guarded combined test")
     parser.add_argument("--max-steps", type=int, default=18000)
     args, kit = parser.parse_known_args()
+    if args.lid_force_target != 90. or args.lid_force_limit is not None:
+        if not args.guarded_push or not args.allow_lid_load:
+            parser.error("Custom lid forces require --guarded-push and --allow-lid-load")
+    if not np.isfinite(args.lid_force_target) or args.lid_force_target <= 7.5:
+        parser.error("--lid-force-target must be finite and greater than 7.5 N")
+    if args.lid_force_limit is not None and (
+            not np.isfinite(args.lid_force_limit) or args.lid_force_limit < args.lid_force_target):
+        parser.error("--lid-force-limit must be finite and at least the target")
     run_cleaning = args.mode in ("stage45", "transition")
     cv2.setNumThreads(1)
     partial_install = args.guarded_push and args.mode == "combined" and args.fixture_lid_open != 1.
@@ -205,6 +215,8 @@ def main():
 
             force_feedback = PhysicsForceFeedback(diagnostics, allow_lid_load=args.allow_lid_load)
             outcome["intentional_lid_load_exempt"] = args.allow_lid_load
+            outcome["lid_force_target_n"] = args.lid_force_target
+            outcome["lid_force_limit_n"] = args.lid_force_limit
             outcome.update(force_sample_period_s=env.physics_dt, lid_position_source="physx_hinge")
         wafer_contacts = WaferContacts(env)
         stage = 4 if run_cleaning else (6 if args.mode == "stage6" else 5)
@@ -282,6 +294,9 @@ def main():
 
                         closer_type = GuardedLeftPush
                     options = {"allow_lid_load": args.allow_lid_load} if args.guarded_push else {}
+                    if args.guarded_push:
+                        options.update(lid_force_target=args.lid_force_target,
+                                       lid_force_limit=args.lid_force_limit)
                     if args.guarded_push or args.diagnostic_state:
                         options["observe"] = lambda *_: float(task._lid_state(env)[1][0])
                     closer = closer_type(**options)
@@ -394,6 +409,9 @@ def main():
                                         or not np.isfinite(stop_forces).all()
                                         or stop_forces.max() >= Telemetry.COLLISION_FORCE_N):
                     stop = f"Robot fixture contact guard: {stop_forces.tolist()}"
+                if (stage == 6 and args.lid_force_limit is not None
+                        and measured_forces[1] >= args.lid_force_limit):
+                    stop = f"Lid force reached the {args.lid_force_limit:g} N experiment limit"
                 if wafer_unintended > .25:
                     stop = f"Wafer came into unintended contact with the chamber or lid ({wafer_unintended:.2f} N)"
                 if retention is not None and retention > .085:

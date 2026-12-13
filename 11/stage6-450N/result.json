@@ -1,0 +1,24 @@
+{
+  "stage": 6,
+  "isolated": true,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "lid_force_target_n": 450,
+  "lid_force_stop_threshold_n": 450,
+  "measured_peak_lid_force_n": 104.68978881835938,
+  "initial_angle_deg": 89.99925801385864,
+  "final_angle_deg": 88.98373865787197,
+  "minimum_angle_deg": 88.98373865787197,
+  "time_from_first_contact_to_stop_sim_s": 4.0600000000000005,
+  "fully_closed": false,
+  "full_closure_time_sim_s": null,
+  "stop_reason": "Guarded panel path blocked by ('left_hand', 'Chamber001_Lid001_Collider1')",
+  "source_run": "/home/dev2/ECM-NVIDIA-ISSAC/.ecm-local/full-service/stage6-450N-01",
+  "video_start_sim_s": 33.32,
+  "video_playback_speed": 1
+}

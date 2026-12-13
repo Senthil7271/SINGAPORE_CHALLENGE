@@ -1,0 +1,31 @@
+{
+  "passed": false,
+  "seed": 42,
+  "fixture_seeded_stages": [],
+  "parked_lid_feedback": "simulator hinge angle after both wrists clear",
+  "stage6_feedback": "simulator hinge angle and contact forces",
+  "stage6_intended_left_fingertip_load_exempt_during_push": true,
+  "stage6_left_contact_servo_scales": {
+    "stiffness": 0.65,
+    "damping": 0.2
+  },
+  "handoffs": [
+    {
+      "after_stage": 3,
+      "step": 2451,
+      "score": 4
+    }
+  ],
+  "stop_reason": "Robot\u2013fixture collision guard: 88.8 N",
+  "final_stage": 4,
+  "final_phase": "WIPE_Y_POS",
+  "steps": 14038,
+  "process_score": 9,
+  "peak_tail_forces_n": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "peak_unintended_lid_force_n": 0.0,
+  "peak_unintended_wafer_force_n": 0.0
+}

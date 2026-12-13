@@ -89,7 +89,8 @@ class WaferInstaller:
         if self.held and not 1.10 < active_grip < 1.68:
             self.fail("Gripper moved outside the occupied handle range")
             return self.motion.stop(wrists, grip)
-        if self.age > (1600 if phase.startswith("dock") else 575):
+        phase_budget = 1600 if phase.startswith("dock") else 1200 if phase == "clear_lift" else 575
+        if self.age > phase_budget:
             self.fail(f"Timed out during {phase}")
             return self.motion.stop(wrists, grip)
 
