@@ -38,3 +38,7 @@ xvfb-run -a "$isaac_python" -m stage6.replay "$archive" \
 ```
 
 The runner verifies the downloaded archive against its SHA-256 checksum. Use a fresh output directory for each replay. To record the three cameras, add `--record --enable_cameras` and select `isaaclab.python.headless.rendering.kit`. To regenerate `movement.hdf5`, add `--export-only` and omit the Isaac launcher options.
+
+## Experimental autonomous closure
+
+The [guarded autonomous controller](GUARDED_AUTONOMOUS.md) has its own evaluator results and reproduction command.

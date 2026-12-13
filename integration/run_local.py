@@ -36,17 +36,28 @@ def main():
                         help="Refresh cameras during visual observations in an unrecorded stage45 run")
     parser.add_argument("--handle-lid", action="store_true", help="Use the rear lid-handle diagnostic controller")
     parser.add_argument("--legacy-panel", action="store_true", help="Use the rear panel diagnostic controller")
+    parser.add_argument("--guarded-push", action="store_true", help="Use the experimental force-feedback closure")
+    parser.add_argument("--allow-lid-load", action="store_true", help="Exempt intentional left fingertip lid pushing from the local force stop")
+    parser.add_argument("--guarded-compliance", action="store_true", help="Use a compliant left-arm contact servo")
     parser.add_argument("--render-every", type=int, default=1, help="Local camera render period in policy steps")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--rear-fixture", type=Path, help="Reuse a previously reached rear dock for isolated lid contact diagnostics")
     parser.add_argument("--left-fixture", type=Path, help="Reuse a previously reached left dock for isolated panel contact diagnostics")
-    parser.add_argument("--fixture-lid-open", type=float, default=1., help="Initial normalized lid angle for isolated Stage 6")
+    parser.add_argument("--fixture-lid-open", type=float, default=1., help="Initial normalized lid angle for isolated Stage 6 or a guarded combined test")
     parser.add_argument("--max-steps", type=int, default=18000)
     args, kit = parser.parse_known_args()
     run_cleaning = args.mode in ("stage45", "transition")
     cv2.setNumThreads(1)
-    if args.fixture_lid_open != 1. and (args.mode != "stage6" or not .4 <= args.fixture_lid_open < 1.):
-        parser.error("--fixture-lid-open requires isolated Stage 6 and an opening in [.4, 1]")
+    partial_install = args.guarded_push and args.mode == "combined" and args.fixture_lid_open != 1.
+    if args.fixture_lid_open != 1. and (
+            (args.mode != "stage6" and not partial_install) or not .4 <= args.fixture_lid_open < 1.):
+        parser.error("--fixture-lid-open requires isolated Stage 6 or guarded combined mode and an opening in [.4, 1]")
+    if args.guarded_push and (args.handle_lid or args.legacy_panel or args.mode in ("stage5", "stage45")):
+        parser.error("--guarded-push requires a Stage 6 mode and excludes rear controllers")
+    if args.allow_lid_load and not args.guarded_push:
+        parser.error("--allow-lid-load requires --guarded-push")
+    if args.guarded_compliance and not args.guarded_push:
+        parser.error("--guarded-compliance requires --guarded-push")
     if args.rear_fixture and (args.mode != "stage6" or not (args.handle_lid or args.legacy_panel)):
         parser.error("--rear-fixture requires an isolated rear-controller diagnostic")
     if args.left_fixture and (args.mode != "stage6" or not args.diagnostic_state or args.handle_lid or args.legacy_panel or args.rear_fixture):
@@ -73,11 +84,12 @@ def main():
     from examples.policy_docker.example_policy import decode
     import torch
 
-    app = recorder = None
+    app = recorder = force_feedback = None
     outcome = {"passed": False, "mode": args.mode, "diagnostic_state": args.diagnostic_state,
                "render_on_demand": args.render_on_demand,
                "render_every_policy_steps": args.render_every,
-               "lid_controller": "rear_handle" if args.handle_lid else "rear_panel" if args.legacy_panel else "left_panel"}
+               "lid_controller": ("guarded_left_push" if args.guarded_push else "rear_handle" if args.handle_lid
+                                  else "rear_panel" if args.legacy_panel else "left_panel")}
     try:
         app = env_server.make_env(load_eval_config(path), env_server.app_launcher_args)
         env = app.unwrapped
@@ -188,6 +200,12 @@ def main():
             recorder.start(raw)
 
         diagnostics = Telemetry(env, task)
+        if args.guarded_push:
+            from stage6.force_feedback import PhysicsForceFeedback
+
+            force_feedback = PhysicsForceFeedback(diagnostics, allow_lid_load=args.allow_lid_load)
+            outcome["intentional_lid_load_exempt"] = args.allow_lid_load
+            outcome.update(force_sample_period_s=env.physics_dt, lid_position_source="physx_hinge")
         wafer_contacts = WaferContacts(env)
         stage = 4 if run_cleaning else (6 if args.mode == "stage6" else 5)
         cleaner = None
@@ -214,10 +232,21 @@ def main():
             return part_position().copy(), float(yaw)
 
         installer = WaferInstaller(locate=debug_wafer) if args.diagnostic_state else WaferInstaller()
+        if partial_install:
+            from stage6.left_side import FlankScene
         closer = None
         stop = None
         last = previous_physical = None
         peak = np.zeros(3)
+        force_reduce = np.sum if args.guarded_push else np.max
+        forces = force_reduce(diagnostics.forces(diagnostics.view), axis=0)
+        if args.guarded_compliance:
+            robot = env.scene["robot"]
+            left_arm, _ = robot.find_joints("left_arm_joint[1-7]")
+            stiffness = as_torch(robot.data.joint_stiffness)[:, left_arm].clone()
+            damping = as_torch(robot.data.joint_damping)[:, left_arm].clone()
+            outcome["left_contact_servo"] = {"stiffness_scale": .65, "damping_scale": .20}
+        compliant = False
         peak_wafer_support = peak_wafer_unintended = 0.
         peak_retention = 0.
         stage5_points = ("5a_new_part_lifted_1cm", "5b_new_part_placed_stable")
@@ -248,24 +277,49 @@ def main():
                     from stage6.left_push import LeftPushCloser
 
                     closer_type = HandleLidCloser if args.handle_lid else LidCloser if args.legacy_panel else LeftPushCloser
-                    closer = (closer_type(observe=lambda *_: float(task._lid_state(env)[1][0]))
-                              if args.diagnostic_state else closer_type())
+                    if args.guarded_push:
+                        from stage6.guarded_push import GuardedLeftPush
+
+                        closer_type = GuardedLeftPush
+                    options = {"allow_lid_load": args.allow_lid_load} if args.guarded_push else {}
+                    if args.guarded_push or args.diagnostic_state:
+                        options["observe"] = lambda *_: float(task._lid_state(env)[1][0])
+                    closer = closer_type(**options)
                     if args.rear_fixture or args.left_fixture:
                         closer.change("observe")
                 controller = installer if stage == 5 else closer
+                if stage == 5 and partial_install:
+                    # The partial-opening fixture needs the measured lid shape
+                    # in every arm, base, and payload clearance check.
+                    installer.scene = FlankScene(float(task._lid_state(env)[1][0]))
                 position_before = part_position().copy()
                 commanded_phase = controller.phase
-                command = controller.step(obs)
+                feedback = {**obs, "fixture_forces_n": forces} if stage == 6 and args.guarded_push else obs
+                command = controller.step(feedback)
                 if args.render_on_demand:
                     needs_camera = installer.phase in ("localize", "lift", "verify")
                     env.cfg.sim.render_interval = env.cfg.decimation if needs_camera else sys.maxsize
+                if stage == 6 and args.guarded_compliance:
+                    contact_phase = controller.phase in ("push", "retract")
+                    if contact_phase != compliant:
+                        robot.write_joint_stiffness_to_sim_index(
+                            stiffness=stiffness * (.65 if contact_phase else 1.), joint_ids=left_arm)
+                        robot.write_joint_damping_to_sim_index(
+                            damping=damping * (.20 if contact_phase else 1.), joint_ids=left_arm)
+                        compliant = contact_phase
+                guarded_step = stage == 6 and force_feedback is not None
+                if guarded_step:
+                    force_feedback.begin()
                 terminated, truncated = tick(command)
+                substep_peak = force_feedback.finish() if guarded_step else None
                 metrics = task.get_process_score_metrics()
                 lid, angle = task._lid_state(env)
                 current_root, current_wrists, _ = frames(obs)
                 wrist = current_root @ current_wrists[1]
                 link_forces = diagnostics.forces(diagnostics.view)
-                forces = link_forces.max(axis=0)
+                forces = force_reduce(link_forces, axis=0)
+                if substep_peak is not None and not terminated:
+                    forces = np.maximum(forces, substep_peak)
                 contact_links = {}
                 contact_vectors = {}
                 if diagnostics.paths is not None:
@@ -281,8 +335,10 @@ def main():
                         name: values.tolist() for name, view in diagnostics.individual_views.items()
                         if (values := diagnostics.forces(view)[0]).max() > .05
                     }
-                if not terminated:
-                    peak = np.maximum(peak, forces)
+                measured_forces = substep_peak if terminated and substep_peak is not None else forces
+                physical_forces = not terminated or substep_peak is not None
+                if physical_forces:
+                    peak = np.maximum(peak, measured_forces)
                 part = part_position()
                 wafer_support = wafer_unintended = 0.
                 if not terminated:
@@ -322,15 +378,22 @@ def main():
                     "wafer_support_force_n": wafer_support, "wafer_unintended_force_n": wafer_unintended,
                     "retention_error_m": retention, "process_score": metrics["process_score"],
                 }
+                if args.allow_lid_load and guarded_step:
+                    row["unintended_lid_force_n"] = force_feedback.unintended_lid_peak
                 log.write(json.dumps(row) + "\n")
                 current = stage, controller.phase
                 if current != last:
                     print(f"Tick {index} Stage {stage}: {controller.phase} ({metrics['process_score']}/13)", flush=True)
                     last = current
-                if stage == 5 and float(lid[0]) < .94:
+                if stage == 5 and not partial_install and float(lid[0]) < .94:
                     stop = "Lid moved out of the verified open clearance during installation"
-                if not terminated and (not np.isfinite(forces).all() or forces.max() >= Telemetry.COLLISION_FORCE_N):
-                    stop = f"Robot fixture contact guard: {forces.tolist()}"
+                stop_forces = measured_forces.copy()
+                if args.allow_lid_load and guarded_step and commanded_phase == "push":
+                    stop_forces[1] = force_feedback.unintended_lid_peak
+                if physical_forces and (not np.isfinite(measured_forces).all()
+                                        or not np.isfinite(stop_forces).all()
+                                        or stop_forces.max() >= Telemetry.COLLISION_FORCE_N):
+                    stop = f"Robot fixture contact guard: {stop_forces.tolist()}"
                 if wafer_unintended > .25:
                     stop = f"Wafer came into unintended contact with the chamber or lid ({wafer_unintended:.2f} N)"
                 if retention is not None and retention > .085:
@@ -373,6 +436,8 @@ def main():
     finally:
         save(output / "outcome.json", outcome)
         try:
+            if force_feedback is not None:
+                force_feedback.close()
             if recorder is not None:
                 recorder.close()
         finally:
