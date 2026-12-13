@@ -1,0 +1,69 @@
+{
+  "episode": "ChamberServiceTask_1793168616115074",
+  "source_revision": "b53d7a5b1ff5e9b401d2e0cb1cd4f138e9afbb59",
+  "source_sha256": "9d6678f0e7839a38f6ca36ce82a2e68bc9215bb7070ebb4c831b609b6f0e5382",
+  "initial_state_row": 4219,
+  "first_action_row": 4220,
+  "fixture_seeded_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "passed": true,
+  "last_physical_observation": {
+    "action_row": 4458,
+    "lid_open": 0.0,
+    "lid_angle_deg": 0.0,
+    "seat_error_m": 0.004746155813336372,
+    "forces_n": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wafer_support_force_n": 4.552419185638428,
+    "wafer_unintended_force_n": 0.0,
+    "base_xyz": [
+      -1.3885023593902588,
+      -0.31284353137016296,
+      0.03252347558736801
+    ],
+    "source_base_xyz": [
+      -1.3895727396011353,
+      -0.31270501017570496,
+      0.0319940447807312
+    ],
+    "wrist_xyz": [
+      [
+        -1.0788600444793701,
+        0.054540298879146576,
+        1.349733829498291
+      ],
+      [
+        -0.9925581216812134,
+        -0.6144769191741943,
+        1.3242181539535522
+      ]
+    ],
+    "source_wrist_xyz": [
+      [
+        -1.0885802507400513,
+        0.060304347425699234,
+        1.3610037565231323
+      ],
+      [
+        -0.9768930673599243,
+        -0.5886374115943909,
+        1.3431421518325806
+      ]
+    ]
+  },
+  "last_action_row": 4459,
+  "peak_robot_fixture_force_n": {
+    "chamber": 0.0,
+    "lid": 307.28106689453125,
+    "table": 0.0
+  },
+  "peak_wafer_unintended_force_n": 0.0
+}

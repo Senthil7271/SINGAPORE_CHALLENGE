@@ -119,3 +119,7 @@ In the upright diagnostic, the panel remained at 90° through a 29.44 N peak, co
 In the live combined diagnostic, the robot earned both Stage 5 points, drove to the left dock and began the panel push. The fully upright lid stayed stationary and the unchanged guard stopped the run at 30.50 N. The final score was 12/13 with Stages 1–4 fixture-seeded and zero unintended wafer contact throughout. The evaluator metrics, outcome and compressed telemetry are in `integration/media/stage5-to-stage6-panel-diagnostic-seed1/`.
 
 Use the normal combined command above, with `--enable_cameras --record` for evidence. The `--handle-lid` and `--legacy-panel` switches select historical rear-dock diagnostics. The left-flank route uses the regular locomotion commands.
+
+## Organizer movement replay
+
+The [Stage 6 movement replay](../stage6/README.md) earned the local closure point after restoring the organizer’s Stage 5 endpoint and seeding the prerequisite points. The existing autonomous panel controller remains subject to its 30 N contact guard.
